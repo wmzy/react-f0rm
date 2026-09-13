@@ -14,7 +14,7 @@ function TodoList() {
     <div>
       {fields.map((field, i) => (
         <div key={field.id}>
-          <Field name={`todos.${i}`} placeholder={`Todo #${i + 1}`} />
+          <Field name={`todos[${i}]`} placeholder={`Todo #${i + 1}`} />
           <button type='button' onClick={() => remove(i)}>✕</button>
         </div>
       ))}

@@ -16,8 +16,8 @@ function Items() {
     <>
       {fields.map((field, i) => (
         <div key={field.id}>
-          <Field name={`items.${i}.name`} />
-          <Field name={`items.${i}.qty`} type='number' />
+          <Field name={`items[${i}].name`} />
+          <Field name={`items[${i}].qty`} type='number' />
           <button type='button' onClick={() => remove(i)}>Remove</button>
           {i > 0 && <button type='button' onClick={() => swap(i, i - 1)}>↑</button>}
         </div>

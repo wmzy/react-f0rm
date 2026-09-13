@@ -56,7 +56,7 @@ const form = useForm({
 
 <Field name="name" rules={constraints.name} />
 // Array rows borrow the de-indexed constraint set:
-<Field name="items.0.qty" rules={constraints['items.qty']} />
+<Field name="items[0].qty" rules={constraints['items.qty']} />
 ```
 
 Behavior notes:

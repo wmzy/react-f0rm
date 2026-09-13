@@ -138,7 +138,7 @@ function AgeField({form}: {form: Form<{age: number}>}) {
 ```tsx
 import {useFieldArray, useFieldArrayItem} from 'react-f0rm';
 
-const Row = React.memo(function Row({id}: {id: number}) {
+const Row = React.memo(function Row({id}: {id: string}) {
   const item = useFieldArrayItem({name: 'tags', id});
   return (
     <input

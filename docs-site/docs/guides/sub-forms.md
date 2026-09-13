@@ -88,7 +88,7 @@ them). The parent's `onValidSubmit` fires on every attempt — parent
 validation passing is just one gate; the child round is the second:
 
 ```jsx
-import {useForm, subscribe, getValues, setValue, setError, getErrors, trigger} from 'react-f0rm';
+import {useForm, subscribe, getValues, setValue, setError, getErrors, trigger, dottedKeyToFieldPath} from 'react-f0rm';
 
 function Checkout() {
   const form = useForm({initialValues: {}});
@@ -98,8 +98,10 @@ function Checkout() {
     const child = sectionRef.current;
     if (!(await trigger(child))) {
       // Mirror the child's failures under the parent's 'address' branch.
+      // getErrors returns dotted runtime keys ('list.0') — convert each
+      // one, since numeric segments are bracket-only on every field API.
       for (const {path, type, message} of getErrors(child)) {
-        setError(form, `address.${path}`, {type, message});
+        setError(form, dottedKeyToFieldPath(`address.${path}`), {type, message});
       }
       return;
     }
