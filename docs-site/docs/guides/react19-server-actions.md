@@ -2,7 +2,7 @@
 
 React 19 ships [Actions](https://react.dev/reference/react/useActionState) — functions passed to `<form action>` or managed with `useActionState`, typically Server Functions marked with `'use server'`. This guide shows how to bridge them with react-f0rm's validation pipeline so the action only runs for validated submits, and receives live values instead of raw `FormData`.
 
-`useActionState` and `startTransition` require React 19. The bridge itself — validation gating the action, `getValues()` flowing to it, pending-state coexistence — is plain React 18-compatible logic, and is exactly what [`test/react19.test.jsx`](https://github.com/wmzy/react-f0rm/blob/main/test/react19.test.jsx) verifies (via a hand-rolled `useActionState` stand-in, since the repo's own tests run React 18.3).
+`useActionState` and `startTransition` require React 19. The bridge itself — validation gating the action, `getValues()` flowing to it, pending-state coexistence — is plain React 18-compatible logic, and is exactly what [`test/react19.test.jsx`](https://github.com/wmzy/react-f0rm/blob/main/test/react19.test.jsx) verifies (via a hand-rolled `useActionState` stand-in, so the same suite passes the React 18 CI matrix leg, whose runtime has no `useActionState`).
 
 ## Why not the native `<form action={serverAction}>`
 

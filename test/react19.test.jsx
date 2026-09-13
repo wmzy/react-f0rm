@@ -1,8 +1,10 @@
 /**
  * React 19 Server Actions / useActionState integration tests.
  *
- * The repo's dev dependency is React 18.3, which has no useActionState, so
- * the bridge logic is verified through useActionStateShim — a hand-rolled
+ * The dev dependency pins React 19, but the React 18 CI matrix leg
+ * (ci.yml) swaps the runtime to 18 — which has no useActionState — so the
+ * suite stays version-agnostic: the bridge logic is verified through
+ * useActionStateShim, a hand-rolled
  * [state, dispatch, isPending] triple with the same contract React 19
  * documents (dispatch calls action(prevState, payload); isPending covers
  * the in-flight action). The shim omits only the Transition scheduling

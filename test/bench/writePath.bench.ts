@@ -57,7 +57,6 @@ test('keystroke - 200 live fields', async ({bench}) => {
     getTouchedFieldsLocal(form);
     getValuesLocal(form);
   };
-  await bench('leaf write + formState wake', keystroke).run(RUN_OPTIONS);
   const result = await bench('leaf write + formState wake', keystroke).run(
     RUN_OPTIONS
   );
@@ -79,7 +78,6 @@ test('equal write - bailout path', async ({bench}) => {
     getTouchedFieldsLocal(form);
     getValuesLocal(form);
   };
-  await bench('equal rewrite + formState wake', rewrite).run(RUN_OPTIONS);
   const result = await bench('equal rewrite + formState wake', rewrite).run(
     RUN_OPTIONS
   );

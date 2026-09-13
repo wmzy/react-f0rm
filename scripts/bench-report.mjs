@@ -119,6 +119,8 @@ regressions, not to race. Bounds (ms):
 | 40 | \`await trigger(form)\`: 50 sync + 50 async validators |
 | 0.4 | \`getValues\` copy-on-write ownership merge |
 | 0.3 | \`isDirty\` full scan |
+| 1.3 | keystroke pipeline - 200 live fields (leaf write + formState wake) |
+| 0.05 | equal write - bailout path (equal rewrite + formState wake) |
 
 ## Reading the numbers
 

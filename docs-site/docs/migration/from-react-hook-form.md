@@ -161,7 +161,7 @@ Headless equivalent:
 | `setError('a', {type, message})` | `setError(form, 'a', {type, message})` (a plain string is normalized to `{type: 'custom', message}`) |
 | `clearErrors('a')` | `clearErrors(form, 'a')` |
 | `reset(values?, options?)` | `reset(form, values?, options?)` — RHF's `keepValues/keepDirtyValues/keepErrors/keepTouched/keepIsSubmitted/keepIsSubmitSuccessful/keepSubmitCount` map directly |
-| `resetField('a', {defaultValue, keepError, …})` | `resetField(form, 'a', {value, keepError, keepTouched, keepDirty})` (`value` plays `defaultValue`'s role) |
+| `resetField('a', {defaultValue, keepError, …})` | `resetField(form, 'a', {value, keepTouched, keepErrors})` (`value` plays `defaultValue`'s role) |
 | `unregister('a', {keepValue, keepError, …})` | `removeField(form, 'a', {keepValue, keepDirty, keepTouched, keepError})` |
 | `setFocus('a', {shouldSelect})` | `setFocus(form, 'a', {shouldSelect})` — rides the `'focusError'` channel, so bound fields focus through their `focusRef` |
 | `useForm({shouldUseNativeValidation})` | `createForm({shouldUseNativeValidation})` — identical option name, per-submit override via `handleSubmit(form, {shouldUseNativeValidation})` |

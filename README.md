@@ -7,7 +7,7 @@
 
 A headless, event-driven React form library with field-level subscriptions.
 
-**The pitch in one sentence:** a lighter, faster TanStack Form — same field-level-subscription model and headless API, ~20% smaller core, ~2.2× faster controlled-field changes — plus react-hook-form's escape hatches (`register` at `{...register('x')}` parity, `uncontrolled` mode, declarative `rules`, nested `formState.errors`-style error reads) and one Standard Schema adapter for every validation library.
+**The pitch in one sentence:** a lighter, faster TanStack Form — same field-level-subscription model and headless API, ~20% smaller core, ~2× faster controlled-field changes — plus react-hook-form's escape hatches (`register` at `{...register('x')}` parity, `uncontrolled` mode, declarative `rules`, nested `formState.errors`-style error reads) and one Standard Schema adapter for every validation library.
 
 - [Docs site](https://wmzy.github.io/react-f0rm/) — guides, API reference, migration
 - [Benchmarks](https://wmzy.github.io/react-f0rm/docs/benchmarks) · [Comparison](https://wmzy.github.io/react-f0rm/docs/comparison) · [Storybook gallery](https://wmzy.github.io/react-f0rm/storybook)
@@ -139,18 +139,18 @@ Try the components without writing an app: `npm run storybook` (this repo) serve
 
 ## Benchmarks
 
-tinybench, run on a desktop-class machine (AMD Ryzen 7 8745HS). Measured rme varies by run — the µs means wobble between runs and under load, so treat them as one significant figure (collected 2026-09: the 100-field controlled row flip-flops inside noise — the latest snapshot lands 183µs for f0rm vs 168µs for RHF `Controller`, earlier paired runs landed on the opposite side).
+tinybench, run on a desktop-class machine (AMD Ryzen 7 8745HS). Measured rme varies by run — the µs means wobble between runs and under load, so treat them as one significant figure (collected 2026-09: the 100-field controlled row flip-flops inside noise — the latest snapshot lands 192µs for f0rm vs 174µs for RHF `Controller`, earlier paired runs landed on the opposite side).
 
 | Scenario | react-f0rm | Baseline | Speedup |
 |---|---|---|---|
-| Change one of 100 controlled fields | 183µs/change (~5,500 ops/s) | RHF `Controller`: 168µs (~6,000 ops/s) | parity (± noise; RHF ~8% ahead on this snapshot, the row flips run to run) |
-| Change one of 100 controlled fields | 183µs/change (~5,500 ops/s) | TanStack `form.Field`: 396µs (~2,500 ops/s) | ~2.2× |
+| Change one of 100 controlled fields | 192µs/change (~5,200 ops/s) | RHF `Controller`: 174µs (~5,800 ops/s) | parity (± noise; RHF ~10% ahead on this snapshot, the row flips run to run) |
+| Change one of 100 controlled fields | 192µs/change (~5,200 ops/s) | TanStack `form.Field`: 390µs (~2,600 ops/s) | ~2× |
 | Components re-rendered per change | 1 of 100 `Field`s | — | — |
-| Change one of 100 uncontrolled fields | 15µs/change (~68,200 ops/s) | RHF `register`: 14µs (~73,000 ops/s) | parity (~7% apart) |
-| `getValues()`, 100 fields × depth 3 (cold compute; DEV snapshot guard on both paths) | 37µs (ownership merge) | legacy chained `set`: 104µs | 2.8× |
-| Change one of 1000 controlled fields | 0.93ms/change (~1,080 ops/s) | RHF `Controller`: 1.77ms (~560 ops/s) | ~1.9× |
-| Async validation storm — burst of 3 changes × 50 debounced async validators, settled via `trigger` | 30.2ms/burst (~33 ops/s) | — | — |
-| `await trigger(form)` — 100 mixed validators (50 sync + 50 async) settle | 6.8ms (~146 ops/s) | — | — |
+| Change one of 100 uncontrolled fields | 15µs/change (~68,000 ops/s) | RHF `register`: 14µs (~74,000 ops/s) | parity (~7% apart) |
+| `getValues()`, 100 fields × depth 3 (cold compute; DEV snapshot guard on both paths) | 37µs (ownership merge) | legacy chained `set`: 103µs | 2.8× |
+| Change one of 1000 controlled fields | 0.87ms/change (~1,150 ops/s) | RHF `Controller`: 1.71ms (~590 ops/s) | ~2× |
+| Async validation storm — burst of 3 changes × 50 debounced async validators, settled via `trigger` | 30.8ms/burst (~32 ops/s) | — | — |
+| `await trigger(form)` — 100 mixed validators (50 sync + 50 async) settle | 6.6ms (~151 ops/s) | — | — |
 
 Notes:
 
