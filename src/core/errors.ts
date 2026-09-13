@@ -21,9 +21,14 @@ export const FORM_ERROR = '_form';
 
 /** Brand marking a form-level validate result as a structured
  * {@link ValidationOutcome} rather than a plain nested error record.
- * Symbols can't collide with user records, so detection is
- * `VALIDATION_OUTCOME in result`. */
-export const VALIDATION_OUTCOME: unique symbol = Symbol('validation-outcome');
+ * Detection is `VALIDATION_OUTCOME in result`. `Symbol.for` — not a
+ * locally-created `Symbol()` — because the main entry and the
+ * resolvers/server entries build in separate rollup graphs: a local
+ * symbol would duplicate across them, and an outcome built by one
+ * entry's copy would fail the `in` check inside the other. */
+export const VALIDATION_OUTCOME: unique symbol = Symbol.for(
+  'react-f0rm/validation-outcome'
+);
 
 /** Get a field's first error, or undefined. */
 export function getError<

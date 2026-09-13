@@ -18,6 +18,7 @@
 //    — they exist solely so node10 consumers (and arethetypeswrong's
 //    node10 row) resolve, the same sibling-file pattern zod ships.
 import {copyFileSync, mkdirSync, writeFileSync} from 'node:fs';
+import {createRequire} from 'node:module';
 import {dirname, join, relative} from 'node:path';
 import {fileURLToPath} from 'node:url';
 
@@ -89,4 +90,73 @@ for (const {dts, cjs, stubs} of entries) {
       `export * from '${rel.startsWith('.') ? rel : `./${rel}`}';\n`
     );
   }
+}
+
+// 3. Cross-entry brand check — the one piece of module-scoped identity
+//    shared between build graphs. `VALIDATION_OUTCOME` is a `Symbol.for`
+//    key precisely because the main entry and the resolvers/server
+//    entries roll up in separate graphs; a locally-created unique symbol
+//    would duplicate, `applyValidateResult`'s `in` check would fail for
+//    outcomes built by another entry, and a schema form validator would
+//    land its errors under a bogus `errors.*` path with parsed values
+//    silently dropped. Assert the identity and both observable behaviors
+//    against the real dist artifacts, every build.
+const {
+  createForm,
+  setValue,
+  trigger,
+  getError,
+  VALIDATION_OUTCOME: mainBrand
+} = await import(join(root, 'dist/index.mjs'));
+const resolver = await import(
+  join(root, 'dist/resolvers/standard-schema.mjs')
+);
+const server = await import(join(root, 'dist/server/index.mjs'));
+const cjsRequire = createRequire(import.meta.url);
+const mainCjs = cjsRequire(join(root, 'dist/index.cjs.js'));
+const serverCjs = cjsRequire(join(root, 'dist/server/index.cjs.js'));
+
+// The brand is exported from the main and server entries; the resolver
+// entry only *uses* it internally, so its identity is asserted through
+// the behavioral checks below.
+for (const [name, brand] of [
+  ['server ESM', server.VALIDATION_OUTCOME],
+  ['main CJS', mainCjs.VALIDATION_OUTCOME],
+  ['server CJS', serverCjs.VALIDATION_OUTCOME]
+]) {
+  if (brand !== mainBrand) {
+    throw new Error(
+      `VALIDATION_OUTCOME identity broken: main ESM !== ${name} — ` +
+        'the brand is duplicated across build graphs.'
+    );
+  }
+}
+
+// Schema form-validator round trip through the main entry: the errors
+// land on the real field path, and a passing round lands its parsed
+// output as the baseline.
+const {standardSchemaFormValidator} = resolver;
+const {z} = await import('zod');
+
+const failing = createForm({
+  initialValues: {email: ''},
+  validate: standardSchemaFormValidator(z.object({email: z.string().email()}))
+});
+setValue(failing, 'email', 'not-an-email');
+await trigger(failing);
+if (getError(failing, 'email')?.type !== 'standard') {
+  throw new Error(
+    'schema form-validator error did not land on its field path ' +
+      `(got ${JSON.stringify(getError(failing, 'email'))})`
+  );
+}
+
+const coerced = createForm({
+  initialValues: {age: ''},
+  validate: standardSchemaFormValidator(z.object({age: z.coerce.number()}))
+});
+setValue(coerced, 'age', '42');
+await trigger(coerced);
+if (coerced.parsedValues?.age !== 42) {
+  throw new Error('schema form-validator parsed values did not land');
 }
