@@ -1,11 +1,20 @@
 // Doc-example verification: the exact compositions documented across
 // docs-site/docs (guides/hooks-reference.md, guides/validation.md,
 // guides/submission.md, guides/headless-react-native.md,
-// guides/react19-server-actions.md, api/create-form-context.md) — proving the
-// snippets behave as written. These recipes moved out of README.md when it
-// was slimmed into a hub; the tests keep pinning the behavior.
+// guides/react19-server-actions.md, api/create-form-context.md,
+// examples/basic.md, examples/dynamic.md, examples/register-binding.md) —
+// proving the snippets behave as written. These recipes moved out of
+// README.md when it was slimmed into a hub; the tests keep pinning the
+// behavior.
 import {describe, it, expect, vi} from 'vitest';
-import {render, screen, fireEvent, act, within} from '@testing-library/react';
+import {
+  render,
+  screen,
+  fireEvent,
+  act,
+  within,
+  waitFor
+} from '@testing-library/react';
 import React from 'react';
 import {
   createFormContext,
@@ -21,6 +30,7 @@ import {
 import createForm, {setServerErrors, getValue, getValues} from '../src/form';
 import {validateValues} from '../src/server';
 import {Field, fieldErrorId} from '../src/components/Field';
+import Form from '../src/components/Form';
 import {useError} from '../src/hooks/form';
 import {FormProvider} from '../src/context';
 
@@ -655,5 +665,137 @@ describe('doc example: register-binding dynamic list (register + useFieldArray)'
     const survivor = screen.getByTestId(/^row-/).querySelector('input')!;
     expect(survivor.value).toBe('b@example.com');
     expect(getValues(form)).toEqual({emails: ['b@example.com']});
+  });
+});
+
+// ---- examples/basic.md "Basic Form" snippet ------------------
+
+function ContactForm({onValidSubmit}) {
+  return (
+    <Form
+      initialValues={{name: '', email: '', message: ''}}
+      onValidSubmit={onValidSubmit}
+    >
+      <div>
+        <label htmlFor="name">Name</label>
+        <Field id="name" name="name" required />
+      </div>
+      <div>
+        <label htmlFor="email">Email</label>
+        <Field id="email" name="email" type="email" required />
+      </div>
+      <div>
+        <label htmlFor="message">Message</label>
+        <Field id="message" name="message" as="textarea" required />
+      </div>
+      <button type="submit">Send</button>
+    </Form>
+  );
+}
+
+describe('doc example: basic Form + Field composition', () => {
+  it('renders the as element and lands every filled value on valid submit', async () => {
+    const onValidSubmit = vi.fn();
+    render(<ContactForm onValidSubmit={onValidSubmit} />);
+
+    // `as='textarea'` renders a textarea; `required` is a native
+    // constraint attribute.
+    const message = screen.getByLabelText('Message');
+    expect(message.tagName).toBe('TEXTAREA');
+    expect(message.required).toBe(true);
+
+    fireEvent.change(screen.getByLabelText('Name'), {
+      target: {value: 'Ada'}
+    });
+    fireEvent.change(screen.getByLabelText('Email'), {
+      target: {value: 'ada@lovelace.dev'}
+    });
+    fireEvent.change(message, {target: {value: 'Hello'}});
+
+    await act(async () => {
+      fireEvent.submit(document.querySelector('form')!);
+    });
+    await waitFor(() =>
+      expect(onValidSubmit).toHaveBeenCalledWith(
+        {name: 'Ada', email: 'ada@lovelace.dev', message: 'Hello'},
+        expect.anything()
+      )
+    );
+  });
+});
+
+// ---- examples/dynamic.md "Dynamic Fields" snippet ------------------
+
+function TodoList() {
+  const {fields, append, remove} = useFieldArray({name: 'todos'});
+  return (
+    <div>
+      {fields.map((field, i) => (
+        <div key={field.id} data-testid={`todo-${field.id}`}>
+          <Field name={`todos[${i}]`} placeholder={`Todo #${i + 1}`} />
+          <button type="button" onClick={() => remove(i)}>
+            ✕
+          </button>
+        </div>
+      ))}
+      <button type="button" onClick={() => append('')}>
+        Add Todo
+      </button>
+    </div>
+  );
+}
+
+function DynamicForm({onSubmit}) {
+  return (
+    <Form initialValues={{todos: ['Learn react-f0rm']}} onSubmit={onSubmit}>
+      <TodoList />
+      <button type="submit">Save</button>
+    </Form>
+  );
+}
+
+describe('doc example: dynamic fields (useFieldArray + Field rows)', () => {
+  it('append/remove ride the branch and the surviving row keeps its element', async () => {
+    const onSubmit = vi.fn();
+    render(<DynamicForm onSubmit={onSubmit} />);
+
+    const first = screen.getByPlaceholderText('Todo #1');
+    expect(first.value).toBe('Learn react-f0rm');
+
+    // Append: one new row, the array branch carries the added slot.
+    fireEvent.click(screen.getByText('Add Todo'));
+    const second = screen.getByPlaceholderText('Todo #2');
+    fireEvent.change(second, {target: {value: 'Ship it'}});
+
+    await act(async () => {
+      fireEvent.submit(document.querySelector('form')!);
+    });
+    await waitFor(() =>
+      expect(onSubmit).toHaveBeenCalledWith(
+        {todos: ['Learn react-f0rm', 'Ship it']},
+        expect.anything()
+      )
+    );
+
+    // Remove the first row: the survivor is keyed by its stable id, so
+    // its element survives the index migration and keeps its text.
+    const survivorBefore = second;
+    fireEvent.click(
+      screen
+        .getByPlaceholderText('Todo #1')
+        .parentElement!.querySelector('button')!
+    );
+    expect(screen.getByPlaceholderText('Todo #1')).toBe(survivorBefore);
+    expect(screen.getByPlaceholderText('Todo #1').value).toBe('Ship it');
+
+    await act(async () => {
+      fireEvent.submit(document.querySelector('form')!);
+    });
+    await waitFor(() =>
+      expect(onSubmit).toHaveBeenLastCalledWith(
+        {todos: ['Ship it']},
+        expect.anything()
+      )
+    );
   });
 });

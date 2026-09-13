@@ -139,22 +139,20 @@ Try the components without writing an app: `npm run storybook` (this repo) serve
 
 ## Benchmarks
 
-tinybench, run on a desktop-class machine (AMD Ryzen 7 8745HS). Measured rme varies by run — the µs means wobble between runs and under load, so treat them as one significant figure (collected 2026-09: the 100-field controlled row flip-flops inside noise — the latest snapshot lands 192µs for f0rm vs 174µs for RHF `Controller`, earlier paired runs landed on the opposite side).
+tinybench, run on a desktop-class machine (AMD Ryzen 7 8745HS). Measured rme varies by run — the µs means wobble between runs and under load, so treat them as one significant figure. Headlines from the 2026-09 snapshot; the full suite regenerates the [benchmarks page](https://wmzy.github.io/react-f0rm/docs/benchmarks) (`npm run bench:report`), which carries every row, the machine details and the CI regression bounds.
 
 | Scenario | react-f0rm | Baseline | Speedup |
 |---|---|---|---|
-| Change one of 100 controlled fields | 192µs/change (~5,200 ops/s) | RHF `Controller`: 174µs (~5,800 ops/s) · TanStack `form.Field`: 390µs (~2,600 ops/s) | RHF: parity (± noise; RHF ~10% ahead on this snapshot, the row flips run to run) · TanStack: ~2× |
-| Components re-rendered per change | 1 of 100 `Field`s | — | — |
-| Change one of 100 uncontrolled fields | 15µs/change (~68,000 ops/s) | RHF `register`: 14µs (~74,000 ops/s) | parity (~7% apart) |
-| `getValues()`, 100 fields × depth 3 (cold compute; DEV snapshot guard on both paths) | 37µs (ownership merge) | legacy chained `set`: 103µs | 2.8× |
-| Change one of 1000 controlled fields | 0.87ms/change (~1,150 ops/s) | RHF `Controller`: 1.71ms (~590 ops/s) | ~2× |
-| Async validation storm — burst of 3 changes × 50 debounced async validators, settled via `trigger` | 30.8ms/burst (~32 ops/s) | — | — |
-| `await trigger(form)` — 100 mixed validators (50 sync + 50 async) settle | 6.6ms (~151 ops/s) | — | — |
+| Change one of 100 controlled fields | 192µs/change | RHF `Controller`: 174µs · TanStack `form.Field`: 390µs | RHF: parity ± noise (the row flips run to run) · TanStack: ~2× |
+| Change one of 100 uncontrolled fields | 15µs/change | RHF `register`: 14µs | parity (~7% apart) |
+| Change one of 1000 controlled fields | 0.87ms/change | RHF `Controller`: 1.71ms | ~2× |
+| Async validation storm — burst of 3 changes × 50 debounced async validators, settled via `trigger` | 30.8ms/burst | — | — |
 
 Notes:
 
 - The uncontrolled row is the apples-to-apples `register` comparison: react-f0rm's `uncontrolled: true` runs at RHF-`register` parity while keeping errors/touched/disabled/validating reactive, which raw `register` does not. The controlled comparison uses `Controller`, RHF's per-field-subscribed counterpart, and `form.Field` is TanStack's same-model counterpart.
-- The 100-field controlled row is genuinely within noise of parity (two runs landed on opposite sides); the 1000-field row is the reliable separation — field-level subscriptions scale better than `Controller`'s per-change work.
+- Every scale row asserts the re-render count inline — one of N `Field`s re-renders per change.
+- The 100-field controlled row is within noise of parity; the 1000-field row is the reliable separation — field-level subscriptions scale better than `Controller`'s per-change work.
 
 Reproduce with:
 
@@ -178,7 +176,7 @@ Short version: **pick react-f0rm** for controlled components with true per-field
 ## Development
 
 ```bash
-npm test              # 965 tests, vmThreads pool (~3s)
+npm test              # 967 tests, vmThreads pool (~3s)
 npm run test:watch    # watch mode
 npm run coverage      # coverage report (95/90/95/95 thresholds enforced)
 npx vitest bench --run test/bench/  # benchmarks

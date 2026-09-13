@@ -7,8 +7,7 @@ sidebar_position: 3
 One cohesive form exercising the pieces real business flows need: a multi-step wizard (`setStatus`/`useStatus`), cross-field validation with the submit-then-fix flow (`validateDeps`), async field validation with cancellation (`validateDebounce` + `meta.signal`), and server rejection backfill (`onAction` returning `{errors}` — the React 19 Server Action round trip).
 
 ```tsx
-import React from 'react';
-import {z} from 'zod';
+import { z } from 'zod';
 import {
   Form,
   Field,
@@ -41,7 +40,8 @@ const schema = z
 interface Values { email: string; username: string; password: string; confirm: string; tags: {value: string}[]; }
 
 // One async field validator: debounced, abortable, and only consulted for
-// filled values (required rules short-circuit it otherwise).
+// filled values (it skips empty ones itself — the form-level schema still
+// gates the submit).
 async function checkUsername(value: string, {signal}: {signal: AbortSignal}) {
   if (!value) return;
   const res = await fetch(`/api/check-username?u=${encodeURIComponent(value)}`, {signal});
@@ -52,8 +52,10 @@ async function checkUsername(value: string, {signal}: {signal: AbortSignal}) {
 // errors and counts the submit unsuccessful — 422 backfill with zero glue.
 async function createAccount(formData: FormData) {
   'use server';
-  // validateValues(formData, {validate: schema}) re-validates server-side;
-  // on failure return {errors} with the flattened entries.
+  // validateValues(valuesFromFormData(formData), {validate: schema})
+  // re-validates server-side (valuesFromFormData parses the dispatched
+  // FormData back into values — both live in 'react-f0rm/server'); on
+  // failure return {errors} with the flattened entries.
   return {errors: {email: 'Already registered, try logging in'}};
 }
 
@@ -170,7 +172,7 @@ What each piece demonstrates:
 - **Wizard state** rides the form's `status` slot (`setStatus`/`useStatus`) — the step index is form metadata, not a `useState` twin; `reset` keeps it until you decide otherwise.
 - **Cross-field validation** is one schema `.refine` + `validateDeps: ['password', 'confirm']`: the first submit lands "Passwords do not match" on `confirm`, then editing either field re-runs the form validate and a match clears it — no manual re-validation bookkeeping.
 - **Async field validation** gets debounce and cancellation for free — the `checkUsername` fetch aborts when a newer keystroke supersedes it, and pending windows count as validating (the submit button waits).
-- **Server rejection backfill** needs no `setServerErrors` call: the Server Action returns `{errors: {email: …}}`, `onAction` lands it as `type: 'server'` under the field, marks the attempt unsuccessful, and the next attempt is judged fresh (the stale verdict never vetoes it).
+- **Server rejection backfill** needs no `setServerErrors` call: the Server Action returns `{errors: {email: …}}`, the `action` prop lands it as `type: 'server'` under the field, marks the attempt unsuccessful, and the next attempt is judged fresh (the stale verdict never vetoes it).
 - **Field arrays** bind rows with segment paths (`['tags', index, 'value']`) while `useFieldArray`'s stable row ids key the DOM.
 - **`trigger` with `shouldTouch`** gates the wizard's Next button: advancing validates the first step's scope and marks it touched, so a later full submit re-renders those errors consistently.
 

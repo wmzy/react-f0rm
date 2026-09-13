@@ -4,7 +4,7 @@ sidebar_position: 1
 
 # Introduction
 
-react-f0rm is a lightweight, event-driven React form library with fine-grained subscriptions and refined tree-shaking support.
+react-f0rm is a lightweight, event-driven React form library with per-field subscriptions and granular tree-shaking.
 
 ## Features
 
@@ -42,20 +42,13 @@ Reproduce with `npx vitest bench --run test/bench/render.bench.ts test/bench/get
 
 ## Comparison
 
-How react-f0rm stacks up against the established options — [Comparison](./comparison.md) has the full walkthrough and further reading.
+A digest of the full matrix — the [Comparison page](./comparison.md) carries every row, the measurement details and the "which one should you use" verdict.
 
 | | react-f0rm | React Hook Form | TanStack Form | Formik |
 |---|---|---|---|---|
-| Rendering model | Controlled fields with field-level subscriptions (`useSyncExternalStore`): editing one of 100 fields re-renders exactly 1 component | Uncontrolled `register` by default (no React re-render while typing); `Controller` opts into per-field re-renders | Field-level subscriptions (`form.Field` / `useField`), each field re-renders itself | Form-wide context: any state change re-renders all subscribed components |
-| Unregister on unmount | Unregisters by default — an unmounted field drops out of `getValues()` (tombstone) instead of silently reviving its initial value; `shouldUnregister: false` keeps it | Value kept by default (`shouldUnregister` defaults to `false`); opt in per field or form to unregister on unmount | Values live in the form store; unmounting a field's UI keeps its value and state | No unregister concept — values persist until `reset` |
+| Rendering model | Controlled fields with field-level subscriptions (`useSyncExternalStore`): editing one of 100 fields re-renders exactly 1 component; `uncontrolled: true` and `form.register(name)` drop the value subscription entirely (register parity) | Uncontrolled `register` by default (no React re-render while typing); `Controller` opts into per-field re-renders | Field-level subscriptions (`form.Field` / `useField`), each field re-renders itself | Form-wide context: any state change re-renders all subscribed components |
 | Schema adapters | One Standard Schema entry point (`react-f0rm/resolvers/standard-schema`) covers zod, valibot, arktype, …; legacy zod/yup resolvers also shipped | `@hookform/resolvers` — one adapter module per validation library | Built-in `standardSchemaValidators` (Standard Schema v1), plus per-library adapter packages | Yup built in via `validationSchema`; other libraries hand-wired in `validate` |
-| Path type safety | `FieldPath<T>` / `PathValue<T, P>`: every valid path enumerated, value type resolved, typos fail at compile time | `Path<T>` / `FieldPath` type-level path checking | Deep inference, including validator argument types — the strongest of the four | Top-level `keyof` only; nested paths are untyped strings |
-| Async validation | `validateDebounce` per field + `meta.signal` (`AbortSignal`) handed to every validator — superseded rounds cancel their in-flight work; pending debounce counts as validating so submit waits | Async validators supported, but no built-in debounce and no cancellation signal — both are hand-rolled per project | Built in: `asyncDebounceMs` debounces and the validator meta carries an `AbortSignal` | Async `validate` supported; no debounce, no signal |
-| Multiple errors per field | Native: every field holds `FieldError[]`; `getFieldErrors`/`useFieldErrors` read them; resolvers forward every schema issue | `criteriaMode: 'all'` collects all failing rules per field | Errors are arrays of messages per field | — |
-| SSR / hydration | `renderToString` renders initial values out of the box; server snapshot matches the client's first render | SSR-safe | SSR-safe | SSR-safe |
-| React 19 / Server Actions | `<Form action>` prop dispatches the validated, schema-coerced values as `FormData` (`formDataFromValues` exported from `react-f0rm/server` — files, arrays, nested objects included); `validateValues` validates payloads server-side without React; no submit before JS loads | `<Form>` accepts a function `action` prop (server-action-style submit) since v7.84, and ships a `react-server` export | Documented server action integration (`createServerValidate` for server-side validation, Next.js examples) | — |
-| Bundle size | 15.2 KB gzip core (13.9 KB brotli), emitter-external measurement, one shared runtime dependency (`@for-fun/event-emitter`, deduped when your app already depends on it) | 14.06 KB gzip (bundlephobia, v7.87.0, 2026-09) | 19.02 KB gzip (v1.33.5, local measurement with runtime deps bundled) | ~12.8 KB gzip |
-| Devtools | `<Devtools />` from `react-f0rm/devtools` — separate entry point, tree-shakeable, never lands in the main bundle | `@hookform/devtools` (separate package) | Built-in devtools panel | None (official) |
+| Bundle size | 15.2 KB gzip core (13.9 KB brotli, emitter-external measurement), one shared runtime dependency (`@for-fun/event-emitter`, deduped when your app already depends on it) | 14.06 KB gzip (bundlephobia, v7.87.0, 2026-09) | 19.02 KB gzip (v1.33.5, local measurement with runtime deps bundled) | ~12.8 KB gzip (bundlephobia observation, undated — maintenance-mode release line) |
 | Ecosystem maturity | Young 1.x — small audience, few integrations so far | Most mature: massive adoption, resolvers, UI-kit integrations, abundant examples and answers | Backed by the TanStack family, actively growing | Maintenance mode; the author recommends considering RHF or Final Form for new projects |
 
-Bundle-size basis: every column is gzip. react-f0rm is measured on the local build — size-limit's esbuild minification + tree-shaking of the shipped `dist/index.mjs` lands at 15.2 KB gzip / 13.9 KB brotli with the emitter marked external (it is a runtime dependency, not bundled; ~0.1 KB gzip more when actually bundled, +0 when your app already depends on it). Competitor figures are Bundlephobia observations of minified+gzip bundles — so ours is the conservative number, not the flattering one.
+Bundle-size basis: every column is gzip — react-f0rm is the local size-limit measurement, competitor figures are Bundlephobia observations. Measurement details live on the [Comparison page](./comparison.md).
