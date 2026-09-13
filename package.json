@@ -219,7 +219,7 @@
   "size-limit": [
     {
       "path": "dist/index.mjs",
-      "limit": "13.9 KB",
+      "limit": "14.0 KB",
       "ignore": [
         "@for-fun/event-emitter"
       ]

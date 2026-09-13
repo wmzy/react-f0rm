@@ -61,7 +61,7 @@ The returned instance (also created by `createForm`) is passed to the plain func
 
 | Function | Returns | Description |
 |----------|---------|-------------|
-| `getValues(form)` | `T` | All values — the written values layered over the parsed baseline (a schema's output, when form-level schema validation succeeded) layered over `initialValues`; unregistered (tombstoned) paths are omitted. The result is a freshly merged tree per call — callers may treat it as their own copy |
+| `getValues(form)` | `T` | All values — the written values layered over the parsed baseline (a schema's output, when form-level schema validation succeeded) layered over `initialValues`; unregistered (tombstoned) paths are omitted. Memoized per form — consecutive reads between writes hand back the same reference, so treat it as read-only (the DEV build clone-freezes the snapshot, making consumer mutations throw at the offending site) |
 | `getValue(form, name)` | value | Field value at `name` |
 | `setValue(form, name, value)` | | Write a field value |
 | `setInitialValues(form, values)` | | Replace initialValues **by content**: an equal-content object (the inline literal a re-render recreates) is a no-op — committed edits survive; genuinely changed content re-seeds, clearing written values, tombstones **and** the parsed baseline |

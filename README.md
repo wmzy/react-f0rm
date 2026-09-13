@@ -86,6 +86,8 @@ function CustomField({name}) {
 Or one spread — `inputProps` is the DOM-boundary adapter over the same handlers (event extraction, focus channel, a11y chain included):
 
 ```jsx
+import {useField, fieldErrorId} from 'react-f0rm';
+
 function CustomField({name}) {
   const {inputProps, error} = useField({name});
   return (
@@ -177,7 +179,7 @@ Short version: **pick react-f0rm** for controlled components with true per-field
 ## Development
 
 ```bash
-npm test              # 964 tests, vmThreads pool (~3s)
+npm test              # 965 tests, vmThreads pool (~3s)
 npm run test:watch    # watch mode
 npm run coverage      # coverage report (95/90/95/95 thresholds enforced)
 npx vitest bench --run test/bench/  # benchmarks
