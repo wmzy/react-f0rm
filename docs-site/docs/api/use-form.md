@@ -134,6 +134,8 @@ The third argument opts into keeping slices of state through the reset. Every fl
 | Option | Type | Description |
 |--------|------|-------------|
 | `keepDirtyValues` | `boolean` | Keep the current values of fields that are dirty — differ from the pre-reset `initialValues` (same rule as `getDirtyFields`); clean fields fall back to the new baseline |
+| `keepValues` | `boolean` | Keep every field's current live value instead of returning to the baseline — a superset of `keepDirtyValues` (clean fields included); dirtiness is recomputed against the post-reset baseline |
+| `keepDefaultValues` | `boolean` | Ignore a newly provided `initialValues` argument and keep the current baseline |
 | `keepTouched` | `boolean` | Keep the touched set instead of clearing it |
 | `keepErrors` | `boolean` | Keep field errors instead of clearing them |
 | `keepIsSubmitted` | `boolean` | Keep `isSubmitted` instead of clearing it |

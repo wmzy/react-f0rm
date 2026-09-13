@@ -231,7 +231,7 @@ The gate lives inside the mounted field's closure and cannot be rebuilt from pub
 
 ```tsx
 const summary = useWatch(
-  form.emitter,
+  form,
   'change',
   () => {
     const {items} = getValues(form);

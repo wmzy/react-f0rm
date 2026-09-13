@@ -8,7 +8,7 @@ The `as` prop lets you use any component as a form field — not just native `<i
 
 ## How It Works
 
-`Field` consumes a fixed set of props (`name`, `as`, `asProps`, `validate`, `initialValue`, `eventToValue`, `valueToProps`, `renderError`, `form`, `shouldUnregister`). Everything else passes through to your component. If a prop name conflicts with Field's own props, use `asProps` (see [Prop Name Conflicts](#prop-name-conflicts)).
+`Field` consumes a fixed set of props — everything the hook uses (`name`, `validate`, `rules`, the timing/extraction options, `renderError`, …). The canonical consumed list lives on the [Field API page](../api/field.md#prop-forwarding). Everything else passes through to your component. If a prop name conflicts with Field's own props, use `asProps` (see [Prop Name Conflicts](#prop-name-conflicts)).
 
 ```tsx
 <Field
@@ -145,7 +145,7 @@ function MyComponent({ validate, ...props }) {
 />
 ```
 
-Merge order onto the rendered component: `{...rest}` first, then `{...asProps}`, then `value` (or the `valueToProps` spread), then `aria-invalid`/`aria-describedby`, then `onChange` — `asProps` overrides `rest`, the aria wiring overrides both, and `value`/`onChange` always win.
+Merge order onto the rendered component: rules-derived constraint attributes first (so a user-passed `required`/`pattern` always wins), then `{...rest}`, `name`, `onBlur`, `{...asProps}` (overrides `rest` and the handlers), then `value` (or the `valueToProps` spread), the `aria-invalid`/`aria-describedby` wiring, and finally the hook's merged `disabled`/`aria-busy`, `onChange` and the ref — later spreads win.
 
 ## forwardRef Support
 

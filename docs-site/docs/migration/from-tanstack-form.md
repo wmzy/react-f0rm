@@ -296,8 +296,8 @@ For slices the named hooks don't cover, `useWatch` subscribes to a form event an
 // After: react-f0rm
 import {useWatch} from 'react-f0rm';
 
-const province = useWatch(form.emitter, 'change', () => getValue(form, 'province'));
-const hasAnyError = useWatch(form.emitter, 'errors', () => getErrors(form).length > 0);
+const province = useWatch(form, 'change', () => getValue(form, 'province'));
+const hasAnyError = useWatch(form, 'errors', () => getErrors(form).length > 0);
 ```
 
 **Imperative linkage.** TanStack's `listeners` API declares field-to-field effects (`onChange` listener on `province` calling `form.setFieldValue('city', '')`). react-f0rm's counterpart is `subscribe` — imperative, renders nothing, and works for unmounted watchers (autosave, analytics) too:
@@ -320,7 +320,7 @@ import {subscribe, getValue, setValue} from 'react-f0rm';
 
 const unsubscribe = subscribe(form, {
   name: 'province',
-  event: 'change',       // 'change' | 'errors' | 'touched' | 'submitting' | 'submitCount'
+  event: 'change',       // any SubscribeEvent — see the subscribe API reference
   scope: 'branch',       // wake on any tags.* descendant write; 'leaf' = exact key only
   callback: () => {
     if (getValue(form, 'city')) setValue(form, 'city', '');
@@ -485,7 +485,7 @@ When migrating from React Hook Form habits: dotted numeric paths (`'people.0.nam
 **react-f0rm has no equivalent of:**
 
 - `form.Subscribe` as a component-local subscription (children re-render without re-rendering the owning component). Every react-f0rm hook re-renders its calling component; keep readers small or push them into leaf components.
-- Arbitrary state-slice selectors with custom equality (`useSelector(form.store, s => …, {compare})`). The named hooks plus `useWatch(emitter, event, getter)` cover the slices; combining several reads means several hooks.
+- Arbitrary state-slice selectors with custom equality (`useSelector(form.store, s => …, {compare})`). The named hooks plus `useWatch(form, event, getter)` cover the slices; combining several reads means several hooks.
 - `createFormHook` / `useAppForm` pre-bound component registries, `extendForm`, and the `withForm` HOC for splitting large forms. The react-f0rm shape is `createFormContext<Values>()` for typed shared contexts plus passing `form` explicitly.
 - `listeners` with `onChangeListenTo` (a field reacting to *other* fields' changes). Use `subscribe` for the linkage imperatively, or validate cross-field rules at the form level (`createForm({validate})`).
 - `onSubmitMeta` (extra data passed through `handleSubmit`). Close it over the values in your own callback.
