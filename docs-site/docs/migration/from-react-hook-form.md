@@ -25,7 +25,7 @@ This guide maps React Hook Form v7 concepts to react-f0rm piece by piece. Every 
 | Server errors | `setError` with `type: 'server'` | `setServerErrors(form, {field: message})` — or `setError(form, name, {type: 'server', message})` |
 | Arrays | `useFieldArray({control, name})` + `fields.map((f, i) => …)` | `useFieldArray({name, form?})` — same shape; `useFieldArrayItem` for per-row subscriptions |
 | Nested form contexts | `FormProvider` + `useFormContext()` | `FormProvider` + `useFormContext<T>()`, or typed, isolated `createFormContext<T>()` bundles |
-| Bundle size | 14.06 KB gzip | 15.1 KB gzip core (13.8 KB brotli, emitter-external) + one shared dependency |
+| Bundle size | 14.06 KB gzip | 15.2 KB gzip core (13.9 KB brotli, emitter-external) + one shared dependency |
 
 ## Migration Steps
 

@@ -46,8 +46,12 @@ function BundleSize() {
         <div className="row">
           <div className="col col--4 col--offset-4 text--center">
             <Heading as="h2">Tiny Bundle</Heading>
-            <p className={styles.bundleSize}>~3 KB</p>
-            <p>gzipped &amp; brotli. No runtime dependencies beyond React.</p>
+            <p className={styles.bundleSize}>~15 KB</p>
+            <p>
+              gzip core (14 KB brotli), one shared runtime dependency.
+              Devtools, server, persist and resolvers ship as separate
+              tree-shakeable entries.
+            </p>
           </div>
         </div>
       </div>

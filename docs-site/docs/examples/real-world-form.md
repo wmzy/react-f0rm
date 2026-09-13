@@ -19,9 +19,9 @@ import {
   useIsValidating,
   useFieldArray,
   trigger,
+  createForm,
   type FormInstance
 } from 'react-f0rm';
-import {standardSchemaFormValidator} from 'react-f0rm/resolvers/standard-schema';
 
 // The schema: field rules + the cross-field password match live here. Its
 // parsed output (z.coerce, transforms) becomes the submitted values.
@@ -31,14 +31,14 @@ const schema = z
     username: z.string().min(3, 'At least 3 characters'),
     password: z.string().min(8, 'At least 8 characters'),
     confirm: z.string(),
-    tags: z.array(z.string())
+    tags: z.array(z.object({value: z.string()}))
   })
   .refine(v => v.password === v.confirm, {
     message: 'Passwords do not match',
     path: ['confirm']
   });
 
-interface Values { email: string; username: string; password: string; confirm: string; tags: string[]; }
+interface Values { email: string; username: string; password: string; confirm: string; tags: {value: string}[]; }
 
 // One async field validator: debounced, abortable, and only consulted for
 // filled values (required rules short-circuit it otherwise).
@@ -111,20 +111,26 @@ function TagsField() {
   );
 }
 
+// Headless creation: the schema goes straight into `validate` (no adapter
+// needed), and `validateDeps` re-runs it when either password field changes.
+const form = createForm<Values>({
+  initialValues: {
+    email: '',
+    username: '',
+    password: '',
+    confirm: '',
+    tags: [{value: ''}]
+  },
+  validate: schema,
+  validateDeps: ['password', 'confirm']   // cross-field fix: edit either,
+                                          // the confirm mismatch re-runs
+});
+
 export default function SignupWizard() {
   return (
-    <Form<Values>
-      initialValues={{
-        email: '',
-        username: '',
-        password: '',
-        confirm: '',
-        tags: [{value: ''}]
-      }}
-      validate={standardSchemaFormValidator(schema)}
-      validateDeps={['password', 'confirm']}   // cross-field fix: edit either,
-                                               // the confirm mismatch re-runs
-      action={createAccount}                   // server rejection lands itself
+    <Form
+      form={form}
+      action={createAccount}                 // server rejection lands itself
       onValidSubmit={values => console.log('created', values)}
     >
       <StepOne />

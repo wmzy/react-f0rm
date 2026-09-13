@@ -10,7 +10,7 @@ sidebar_position: 1
 |---------|--------|------------|
 | State management | React state | Event emitter |
 | Re-renders | Form-level | Field-level |
-| Bundle size | ~44KB | ~3KB |
+| Bundle size | ~44KB | ~15KB gzip core |
 | Validation | Built-in + Yup | Per-field + schema resolvers |
 
 ## Migration Steps
@@ -25,8 +25,11 @@ sidebar_position: 1
 ```diff
 - <Formik initialValues={...} onSubmit={...} validate={...}>
 -   <Form>
-+ <Form initialValues={...} onSubmit={...} validate={...}>
++ const form = useForm({initialValues: {...}, validate: {...}});
++ <Form form={form} onSubmit={...}>
 ```
+
+`validate` — and every form-level validation option (`validateDeps`, `validateMode`, `validateDebounce`) — lives on the headless creator (`useForm`/`createForm`), not on `<Form>`. Pass the instance through `form`.
 
 ### 3. Update Field usage
 ```diff

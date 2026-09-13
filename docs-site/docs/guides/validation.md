@@ -85,18 +85,18 @@ Native constraints vs `rules`: HTML attributes keep running through the browser'
 
 ## Form-level Validation
 
-Pass a `validate` function to `<Form>` (or `useForm`). The result may be **nested** — nested objects are flattened onto field paths, so `{user: {name: 'Required'}}` sets the error on `'user.name'`. Array values contribute their first non-empty string (zod `flatten()` formErrors style). Falsy leaves are skipped:
+Pass a `validate` function to `createForm`/`useForm` — the headless creators. `<Form>` takes no validator props; it consumes the instance through `form`. The result may be **nested** — nested objects are flattened onto field paths, so `{user: {name: 'Required'}}` sets the error on `'user.name'`. Array values contribute their first non-empty string (zod `flatten()` formErrors style). Falsy leaves are skipped:
 
 ```tsx
-<Form
-  initialValues={{ password: '', confirm: '' }}
-  validate={(values) => {
+const form = useForm({
+  initialValues: { password: '', confirm: '' },
+  validate: (values) => {
     if (values.password !== values.confirm) {
       return { confirm: 'Passwords must match' };
     }
     return {};
-  }}
->
+  },
+});
 ```
 
 ### Re-running on dependent field changes (`validateDeps`)

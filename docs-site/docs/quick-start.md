@@ -31,18 +31,24 @@ function Signup() {
 
 ## With Validation
 
+Form-level validation lives on the headless creator (`createForm`/`useForm`) — `<Form>` takes no validator props, it consumes the instance:
+
 ```tsx
-import { Form, Field } from 'react-f0rm';
+import { createForm, Form, Field } from 'react-f0rm';
+
+const form = createForm({
+  initialValues: { email: '' },
+  validate: (values) => {
+    const errors: Record<string, string> = {};
+    if (!values.email) errors.email = 'Required';
+    return errors;
+  },
+});
 
 function Signup() {
   return (
     <Form
-      initialValues={{ email: '' }}
-      validate={(values) => {
-        const errors: Record<string, string> = {};
-        if (!values.email) errors.email = 'Required';
-        return errors;
-      }}
+      form={form}
       onValidSubmit={(values) => console.log('Valid:', values)}
       onInvalidSubmit={(errors) => console.log('Errors:', errors)}
     >

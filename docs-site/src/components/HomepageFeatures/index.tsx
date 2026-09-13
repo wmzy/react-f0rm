@@ -45,8 +45,9 @@ const FeatureList: FeatureItem[] = [
     icon: '✅',
     description: (
       <>
-        First-class support for Zod and Yup via tree-shakeable resolvers.
-        Also supports field-level and form-level validation functions.
+        One Standard Schema resolver covers zod, valibot, arktype and more —
+        or pass the schema straight into <code>validate</code>. Legacy
+        zod/yup resolvers included.
       </>
     ),
   },
