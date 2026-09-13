@@ -8,7 +8,7 @@ react-f0rm is a lightweight, event-driven React form library with fine-grained s
 
 ## Features
 
-- **Field-level subscriptions** — each field subscribes to exactly its own state. Typing into one of 100 controlled fields triggers precisely **1 re-render**; a single-field change measures **0.121ms vs 0.129ms** for React Hook Form's Controller, with a much lower tail (p999 0.445ms vs 1.047ms)
+- **Field-level subscriptions** — each field subscribes to exactly its own state. Typing into one of 100 controlled fields triggers precisely **1 re-render**; a single-field change measures **183µs vs 168µs** for React Hook Form's Controller — within noise of parity, the row lands on either side run to run
 - **Uncontrolled escape hatch** — `useField({uncontrolled})` / `<Field uncontrolled />` drop the per-keystroke re-render entirely (RHF `register`-style; the store still carries every write, errors/touched still re-render the field)
 - **`useFormState` aggregate** — one subscription, one snapshot: `isDirty`/`dirtyFields`/`isTouched`/`touchedFields`/`hasErrors`/`isValid`/`isSubmitting`/`isValidating`/`isSubmitSuccessful`/`submitCount`/`disabled`, reference-stable while nothing changed
 - **Event-driven** — efficient updates via an event emitter, powered by `useSyncExternalStore` (no tearing under concurrent rendering)
@@ -34,11 +34,11 @@ react-f0rm is a lightweight, event-driven React form library with fine-grained s
 
 Reproduce with `npx vitest bench --run test/bench/render.bench.ts test/bench/getValues.bench.ts test/bench/scale.bench.ts` (vitest 5's bench fixture; same machine, same run for every pair, rme < 5%):
 
-- Single-field change across 100 controlled fields: **0.121ms** vs RHF Controller 0.129ms (on par, ~6% faster; p999 0.445ms vs 1.047ms — a 2.4× lower tail), with exactly **1 re-render** for 100 fields; RHF's uncontrolled `register` floors at 0.0118ms (~10× cheaper — the uncontrolled rendering model's edge)
-- `getValues` copy-on-write ownership merge: **~1,159×** faster than chained per-key sets (memoized between writes)
-- Single-field change across 1000 controlled fields: **0.572ms** vs RHF Controller 1.124ms (**2.0×**), still exactly **1 re-render** for 1000 fields (asserted inline by the bench)
-- Async validation storm — burst of 3 changes × 50 debounced async validators, coalesced to exactly 1 run per field (asserted inline), burst + settle: **31.7ms**
-- `await trigger(form)` — 100 mixed validators (50 sync + 50 async) settle: **1.13ms**
+- Single-field change across 100 controlled fields: **183µs** vs RHF Controller 168µs (within noise of parity — the row lands on either side run to run), with exactly **1 re-render** for 100 fields; the uncontrolled pair floors at 15µs vs RHF `register`'s 14µs (the uncontrolled rendering model's edge)
+- `getValues` copy-on-write ownership merge: **2.8×** faster than chained per-key sets (37µs vs 104µs, memoized between writes)
+- Single-field change across 1000 controlled fields: **0.93ms** vs RHF Controller 1.77ms (**1.9×**), still exactly **1 re-render** for 1000 fields (asserted inline by the bench)
+- Async validation storm — burst of 3 changes × 50 debounced async validators, coalesced to exactly 1 run per field (asserted inline), burst + settle: **30.2ms**
+- `await trigger(form)` — 100 mixed validators (50 sync + 50 async) settle: **6.8ms**
 
 ## Comparison
 

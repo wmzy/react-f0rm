@@ -7,11 +7,11 @@
 
 A headless, event-driven React form library with field-level subscriptions.
 
-**The pitch in one sentence:** a lighter, faster TanStack Form — same field-level-subscription model and headless API, ~25% smaller core, 2.4× faster controlled-field changes — plus react-hook-form's escape hatches (`register` at `{...register('x')}` parity, `uncontrolled` mode, declarative `rules`, nested `formState.errors`-style error reads) and one Standard Schema adapter for every validation library.
+**The pitch in one sentence:** a lighter, faster TanStack Form — same field-level-subscription model and headless API, ~20% smaller core, ~2.2× faster controlled-field changes — plus react-hook-form's escape hatches (`register` at `{...register('x')}` parity, `uncontrolled` mode, declarative `rules`, nested `formState.errors`-style error reads) and one Standard Schema adapter for every validation library.
 
 - [Docs site](https://wmzy.github.io/react-f0rm/) — guides, API reference, migration
 - [Benchmarks](https://wmzy.github.io/react-f0rm/benchmarks) · [Comparison](https://wmzy.github.io/react-f0rm/comparison) · [Storybook gallery](https://wmzy.github.io/react-f0rm/storybook)
-- Coming from TanStack Form? [Migrating from TanStack Form](./docs/from-tanstack-form.md) is the one-page concept map.
+- Coming from TanStack Form? The [migration guide](https://wmzy.github.io/react-f0rm/migration/from-tanstack-form) maps every concept step by step.
 
 ## Features
 
@@ -97,16 +97,24 @@ function CustomField({name}) {
 }
 ```
 
-Or no hook at all — `form.register` is RHF's `register` contract (the element never re-renders; live state through `useValue`/`useError`):
+Or no hook on the element at all — `form.register` is RHF's `register` contract (the element never re-renders; live state through `useValue`/`useError`):
 
 ```jsx
+import {useError, fieldErrorId} from 'react-f0rm';
+
 function DynamicFields({form}) {
-  return form.fields.map(name => (
+  return ['email', 'name'].map(name => (
     <div key={name}>
       <input {...form.register(name)} />
-      <FieldError name={name} />
+      <RegisterError form={form} name={name} />
     </div>
   ));
+}
+
+// The input never re-renders — this small reader component does.
+function RegisterError({form, name}) {
+  const error = useError(form, name);
+  return error ? <span role="alert" id={fieldErrorId(name)}>{error}</span> : null;
 }
 ```
 
@@ -128,18 +136,18 @@ Try the components without writing an app: `npm run storybook` (this repo) serve
 
 ## Benchmarks
 
-tinybench, run on a desktop-class machine (AMD Ryzen 7 8745HS). Measured rme varies by run — the µs means wobble between runs and under load, so treat them as one significant figure (collected 2026-09: two render runs 130µs/138µs for f0rm vs 128µs/124µs for RHF `Controller` — the 100-field controlled row flip-flops inside noise).
+tinybench, run on a desktop-class machine (AMD Ryzen 7 8745HS). Measured rme varies by run — the µs means wobble between runs and under load, so treat them as one significant figure (collected 2026-09: the 100-field controlled row flip-flops inside noise — the latest snapshot lands 183µs for f0rm vs 168µs for RHF `Controller`, earlier paired runs landed on the opposite side).
 
 | Scenario | react-f0rm | Baseline | Speedup |
 |---|---|---|---|
-| Change one of 100 controlled fields | 138µs/change (~7,500 ops/s) | RHF `Controller`: 124µs (~8,200 ops/s) | parity (± noise; the row flips run to run) |
-| Change one of 100 controlled fields | 138µs/change (~7,500 ops/s) | TanStack `form.Field`: 335µs (~3,000 ops/s) | ~2.4× |
+| Change one of 100 controlled fields | 183µs/change (~5,500 ops/s) | RHF `Controller`: 168µs (~6,000 ops/s) | parity (± noise; RHF ~8% ahead on this snapshot, the row flips run to run) |
+| Change one of 100 controlled fields | 183µs/change (~5,500 ops/s) | TanStack `form.Field`: 396µs (~2,500 ops/s) | ~2.2× |
 | Components re-rendered per change | 1 of 100 `Field`s | — | — |
-| Change one of 100 uncontrolled fields | 12.5µs/change (~80,700 ops/s) | RHF `register`: 11.7µs (~86,200 ops/s) | parity (~7% apart) |
-| `getValues()`, 100 fields × depth 3 (cold compute; DEV snapshot guard on both paths) | 55.9µs (ownership merge) | legacy chained `set`: 95.9µs | 1.7× |
-| Change one of 1000 controlled fields | 0.652ms/change (~1,550 ops/s) | RHF `Controller`: 1.22ms (~840 ops/s) | ~1.9× |
-| Async validation storm — burst of 3 changes × 50 debounced async validators, settled via `trigger` | 21.4ms/burst (~47 ops/s) | — | — |
-| `await trigger(form)` — 100 mixed validators (50 sync + 50 async) settle | 5.33ms (~196 ops/s) | — | — |
+| Change one of 100 uncontrolled fields | 15µs/change (~68,200 ops/s) | RHF `register`: 14µs (~73,000 ops/s) | parity (~7% apart) |
+| `getValues()`, 100 fields × depth 3 (cold compute; DEV snapshot guard on both paths) | 37µs (ownership merge) | legacy chained `set`: 104µs | 2.8× |
+| Change one of 1000 controlled fields | 0.93ms/change (~1,080 ops/s) | RHF `Controller`: 1.77ms (~560 ops/s) | ~1.9× |
+| Async validation storm — burst of 3 changes × 50 debounced async validators, settled via `trigger` | 30.2ms/burst (~33 ops/s) | — | — |
+| `await trigger(form)` — 100 mixed validators (50 sync + 50 async) settle | 6.8ms (~146 ops/s) | — | — |
 
 Notes:
 
@@ -157,7 +165,7 @@ npx vitest bench --run test/bench/scale.bench.ts   # the three scale scenarios a
 
 react-f0rm vs React Hook Form, TanStack Form and Formik — rendering model, schema adapters, path typing, async validation, bundle size, ecosystem maturity — lives on the [Comparison page](https://wmzy.github.io/react-f0rm/comparison) of the docs site.
 
-Short version: **pick react-f0rm** for controlled components with true per-field subscriptions (design systems, editor-like forms), one Standard Schema adapter, compile-time-checked paths, `register`-style bindings when you want them, and a core ~5% over RHF's entry (components layer included, tree-shakeable headless) — and you are comfortable with a young library. **Pick React Hook Form** for the mature ecosystem today (its performance edge is gone at the rendering level — see the bench notes). **TanStack Form** sits in between: the deepest possible type inference, at a larger core.
+Short version: **pick react-f0rm** for controlled components with true per-field subscriptions (design systems, editor-like forms), one Standard Schema adapter, compile-time-checked paths, `register`-style bindings when you want them, and a core ~8% over RHF's entry (components layer included, tree-shakeable headless) — and you are comfortable with a young library. **Pick React Hook Form** for the mature ecosystem today (its performance edge is gone at the rendering level — see the bench notes). **TanStack Form** sits in between: the deepest possible type inference, at a larger core.
 
 ## Docs Map
 
@@ -168,7 +176,7 @@ Short version: **pick react-f0rm** for controlled components with true per-field
 ## Development
 
 ```bash
-npm test              # 962 tests, vmThreads pool (~3s)
+npm test              # 964 tests, vmThreads pool (~3s)
 npm run test:watch    # watch mode
 npm run coverage      # coverage report (95/90/95/95 thresholds enforced)
 npx vitest bench --run test/bench/  # benchmarks

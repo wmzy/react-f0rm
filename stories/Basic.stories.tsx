@@ -63,10 +63,7 @@ export const Validation: StoryObj<typeof Form> = {
           <Field
             name="age"
             validate={age =>
-              {
-                console.log('vvv')
-                return Number(age) <= 0 ? 'age should be a positive number' : undefined;
-              }
+              Number(age) <= 0 ? 'age should be a positive number' : undefined
             }
             max={100}
             type="number"
@@ -78,14 +75,17 @@ export const Validation: StoryObj<typeof Form> = {
   )
 };
 
-const Input = ({ label, ...props }) => (
+const Input = ({label, ...props}: {label: string; [key: string]: any}) => (
   <div>
     <label>{label}</label>
     <Field {...props} />
   </div>
 );
 
-const Select = React.forwardRef(({ label, ...props }, ref) => (
+const Select = React.forwardRef<
+  HTMLSelectElement,
+  {label: string; [key: string]: any}
+>(({label, ...props}, ref) => (
   <div>
     <label>{label}</label>
     <select {...props} ref={ref}>

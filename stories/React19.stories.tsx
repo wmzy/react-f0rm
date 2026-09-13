@@ -12,28 +12,6 @@ const meta = {
 
 export default meta;
 
-/**
- * React 18 stand-in for React 19's useActionState triple
- * [state, dispatch, isPending]. On React 19 replace with:
- *   const [result, formAction, isActionPending] = useActionState(action, null);
- * — and wrap manual dispatches in startTransition (React tracks isPending
- * only inside transitions; action props wrap it for you, manual calls don't).
- */
-function useActionStateShim(
-  action: (prevState: any, payload: any) => Promise<any>,
-  initialState: any
-) {
-  const [state, setState] = React.useState(initialState);
-  const [isPending, setIsPending] = React.useState(false);
-  const dispatch = (payload: any) => {
-    setIsPending(true);
-    Promise.resolve(action(state, payload))
-      .then(setState)
-      .finally(() => setIsPending(false));
-  };
-  return [state, dispatch, isPending] as const;
-}
-
 /** Fake 'use server' action: resolves after a delay, like a network hop. */
 const saveProfile = async (_prev: any, values: any) => {
   await new Promise((r) => setTimeout(r, 800));
@@ -44,9 +22,11 @@ const saveProfile = async (_prev: any, values: any) => {
  * Pattern 1 — useActionState owns the server state + action pending flag;
  * <Form> (which runs handleSubmit internally) validates first and dispatches
  * the action from onValidSubmit with the values object, never FormData.
+ * startTransition wraps the manual dispatch — React tracks isPending only
+ * inside transitions (the `action` prop would wrap it for you).
  */
 function ProfileForm() {
-  const [result, dispatch, isActionPending] = useActionStateShim(
+  const [result, formAction, isActionPending] = React.useActionState(
     saveProfile,
     null
   );
@@ -54,7 +34,9 @@ function ProfileForm() {
   return (
     <Form
       initialValues={{email: '', plan: 'free'}}
-      onValidSubmit={(values) => dispatch(values)}
+      onValidSubmit={(values) =>
+        React.startTransition(() => formAction(values))
+      }
     >
       <h3>Edit profile</h3>
       <p>

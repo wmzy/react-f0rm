@@ -5,7 +5,7 @@ import TextField from '@mui/material/TextField';
 import {Input} from 'antd';
 import * as Label from '@radix-ui/react-label';
 import {createForm, useField} from '../src';
-import type {FormInstance} from '../src';
+import type {FormInstance, AnyPath} from '../src';
 
 // Renders the four design-system adapters from
 // docs-site/docs/guides/ui-integration.md exactly as the cookbook writes
@@ -159,15 +159,16 @@ export const Shadcn: StoryObj = {
 
 // ---- the generic ControlField pattern ---------------------------------------
 
-function ControlField({
+function ControlField<TValues extends Record<string, any>>({
   form,
   name,
   control: Control,
   ...rest
 }: {
-  form: FormInstance<{bio: string}>;
-  name: string;
+  form: FormInstance<TValues>;
+  name: AnyPath<TValues>;
   control: React.ComponentType<Record<string, any>>;
+  [key: string]: any;
 }) {
   const {value, onChange, onBlur, disabled, error} = useField({form, name});
   return (

@@ -30,7 +30,9 @@ type FieldProps<
   TValues extends Record<string, any> = any,
   TPath extends AnyPath<TValues> = AnyPath<TValues>
 > = UseFieldOptions<TValues, TPath> & {
-  as?: React.ComponentType<any>;
+  /** Underlying element: a component or an intrinsic tag string
+   * (`as='textarea'`, `as={TextArea}`). */
+  as?: React.ElementType;
   asProps?: Record<string, any>;
   valueToProps?: (value: any) => Record<string, any>;
   /** Error renderer: renders `<span id role="alert">` beside the input;
