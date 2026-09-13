@@ -25,7 +25,7 @@ const unsubscribe = subscribe(form, {
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
 | `name` | field path, or an array of them | omitted — every emission of `event` fires `callback`, payload-less broadcasts (reset, `setInitialValues`, …) included | Path (or list of paths) to watch |
-| `event` | `'change' \| 'errors' \| 'touched' \| 'submitting' \| 'submitCount'` | `'change'` | The event to watch |
+| `event` | `'change' \| 'errors' \| 'touched' \| 'validating' \| 'submitting' \| 'submitCount' \| 'submitSuccessful' \| 'disabled' \| 'status' \| 'loading'` | `'change'` | The event to watch |
 | `scope` | `'leaf' \| 'branch'` | `'branch'` | Which writes around `name` are relevant — only meaningful for `'change'` |
 | `callback` | `() => void` | required | Fired with no arguments after each matching emission; read fresh state through the `get*` readers inside it |
 
@@ -36,8 +36,9 @@ Returns an unsubscribe function. An array of names creates one subscription per 
 Matching follows the event's shape:
 
 - `'change'` walks the path tree: the default `'branch'` scope wakes a `'tags'` subscriber when any `tags.*` descendant is written, while `'leaf'` matches only the exact key and its ancestors.
+- `'validating'` carries paths too and routes like `'change'` (`branch` wakes on a descendant validator round). `'disabled'` carries an optional path the same way; its payload-less form (the form-level `setDisabled` flip) wakes every subscriber.
 - `'errors'` and `'touched'` are stored per exact key, so they always match the exact key — another field's error never wakes this subscriber.
-- `'submitting'` / `'submitCount'` are payload-less, so a `name` narrows nothing.
+- `'submitting'` / `'submitCount'` / `'submitSuccessful'` / `'status'` / `'loading'` are payload-less broadcasts, so a `name` narrows nothing — every subscriber hears them.
 
 A number-bearing array (`['tags', 0]`) is one segments path, not a name list — the same rule `trigger` uses.
 

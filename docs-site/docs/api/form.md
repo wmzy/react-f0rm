@@ -16,6 +16,14 @@ The root component that provides form context.
 | `onSubmit` | `(values: T, e: FormEvent) => void` | Called after validation passes, before `onValidSubmit` |
 | `onValidSubmit` | `(values: T, e: FormEvent) => void` | Called after `onSubmit` when validation passes |
 | `onInvalidSubmit` | `(errors: {path: string; type: string; message: string}[], values: T) => void` | Called when validation fails; `errors` is an array in insertion order — `path` is the dotted field path (`'a.b'`, `'list.0'`), `type` the error kind (`'custom'` for plain string errors), `message` the display text |
+| `action` | `string \| ((formData: FormData) => void \| Promise<void \| ActionErrorResult>)` | Server Action target: after validation passes, the schema-coerced values become `FormData` and dispatch here; the function's return may carry `{errors: {field: msg}}` — landed as per-field `type: 'server'` errors, submit counts unsuccessful. A **URL string** instead renders the native `action` attribute for progressive enhancement (no-JS posts raw `FormData`, JS runs the validated pipeline) |
+| `values` | `T` | Controlled external values: a genuinely changed object re-syncs via `setInitialValues` (uncommitted edits discarded, touched/errors kept); structurally equal content never re-syncs, so inline literals per render don't clobber typing |
+| `shouldUnregister` | `boolean` | Form-level default for a bound field's unmount behavior: `true` tombstones (drop the value from `getValues()`), `false` keeps it (RHF semantics) — a field's own option overrides |
+| `validateOnMount` | `boolean` | Validate on mount: every mounted field with a validator kicks once after mount and the form-level `validate` runs once; a field's own prop overrides in either direction |
+| `disabled` | `boolean` | Disable every bound field (fields OR this flag with their own option); `undefined` leaves the form-level flag untouched |
+| `asyncAlways` | `boolean` | Form-level default for a field's `asyncAlways`; a field's own prop overrides in either direction |
+| `shouldFocusError` | `boolean` | Focus the first errored field after a failed submit (default `true`) |
+| `shouldUseNativeValidation` | `boolean` | Whether native constraint validation gates submission (default `true`); seeds the created form's flag and this form's submit wiring — see [below](#native-validation-gate) |
 
 Also accepts all native `<form>` HTML attributes.
 
@@ -26,6 +34,8 @@ The rendered `<form>` always sets `noValidate` — the browser's built-in blocke
 1. On submit, the form element's `checkValidity()` runs **before** custom validators.
 2. If a native constraint fails (`required`, `type=email`, `minLength`, …), `reportValidity()` surfaces the offending constraint as a native bubble, `onInvalidSubmit` fires with the current errors, and submission stops.
 3. `onSubmit` / `onValidSubmit` only run once every native constraint passes *and* custom validation succeeds.
+
+With `shouldUseNativeValidation={false}` (or `createForm({shouldUseNativeValidation: false})`) the gate is skipped entirely — `checkValidity()`/`reportValidity()` stop gating submits and your validators become the only verdict (custom-validator-only forms; targets without `checkValidity` are always exempt).
 
 ## Example
 

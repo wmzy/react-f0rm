@@ -21,12 +21,17 @@ const form = useForm({
 | `initialValues` | `T` | Initial form values |
 | `values` | `T` | Controlled external values — re-synced into the form when they **genuinely change** (reference-first with a structural fallback: an inline literal with equal content never re-syncs, so re-renders don't clobber in-progress edits) |
 | `resetOptions` | `ResetOptions` | Reroute a genuinely-changed `values` sync through `reset` — the keep flags (`keepDirtyValues`, `keepTouched`, …) decide what survives instead of the default master-detail replace — see [below](#controlled-values--resetoptions) |
-| `validate` | `(values: T) => Record<string, any> \| Promise<Record<string, any>>` | Form-level validator; nested results are flattened onto field paths (see [Validation](../guides/validation.md)) |
+| `validate` | `(values: T) => Record<string, any> \| Promise<Record<string, any>> \| StandardSchemaV1` | Form-level validator; nested results are flattened onto field paths. A Standard Schema can be passed **directly** — `validate: schema` is wrapped automatically and `TValues` infers from the schema output (see [Validation](../guides/validation.md)) |
 | `validateDebounce` | `number` | Milliseconds to debounce the form-level `validate` (default: `0`); kicks from `trigger`/submit inside the window merge into one run, and while the timer is pending the form counts as validating — see [Async Validation](../guides/validation.md#async-validation) |
 | `validateDeps` | `FieldPath<T>[]` | Fields whose **user changes re-run the form-level `validate`** (the password-confirm dependency list). Re-runs are gated by the mode/`reValidateMode` matrix, and each round clears the errors the previous round wrote — see [Re-running on dependent field changes](../guides/validation.md#re-running-on-dependent-field-changes-validatedeps) |
+| `validateMode` | `'onSubmit' \| 'onChange' \| 'onBlur'` | When the form-level `validate` re-runs outside submit/`trigger`/`validateOnMount` — a cadence declaration instead of enumerating `validateDeps`. Rounds own their errors: a passing re-run clears exactly what the previous round wrote — see [Form-level Validation](../guides/validation.md#form-level-validation) |
+| `messages` | `FormMessages` | Form-level default messages for declarative `rules` — one table overriding the built-in English defaults for every field (i18n in one place). Entries are strings with a `{bound}` placeholder or `(bound) => string` functions; a field's own message still wins — see [Rules](../guides/validation.md#rules) |
 | `mode` | `'onSubmit' \| 'onBlur' \| 'onChange' \| 'onTouched' \| 'all'` | When fields are validated (default: `'onSubmit'`) — see [Validation Timing](../guides/validation.md#validation-timing) |
 | `reValidateMode` | `'onChange' \| 'onBlur' \| 'onSubmit'` | When a field is re-validated **after it already has an error** (default: `'onChange'`) |
 | `disabled` | `boolean` | Start the form with every bound field disabled (default: `false`) — bound fields OR this flag with their own `disabled` option (a field cannot opt out); toggle at runtime with `setDisabled` |
+| `shouldUnregister` | `boolean` | Form-level default for a bound field's unmount behavior: `true` tombstones (drop the value from `getValues()`), `false` keeps it (react-hook-form's `shouldUnregister` default); a field's own option overrides |
+| `asyncAlways` | `boolean` | Form-level default for `asyncAlways`: a field whose `required` gate failed still runs its debounced validator, both verdicts landing per-source; a field's own option overrides — see [asyncAlways](../guides/validation.md#asyncalways) |
+| `shouldUseNativeValidation` | `boolean` | Whether native constraint validation gates submission and a bound `<Field>` skips its custom validator on a native-failing kick (default: `true`, react-hook-form parity); fixed at create time, per-attempt override via `handleSubmit` options — see [Submission](../guides/submission.md#shouldusenativevalidation) |
 | `validateOnMount` | `boolean` | Validate on mount (default: `false`): every mounted field with a validator kicks once after mount and the form-level `validate` runs once — errors show on an untouched form. Deferred while an async `initialValues` source is pending (the kicks run after the resolved baseline lands); a field's own `validateOnMount` overrides the flag |
 
 #### Controlled `values` + `resetOptions`
@@ -62,6 +67,22 @@ The returned instance (also created by `createForm`) is passed to the plain func
 | `setInitialValues(form, values)` | | Replace initialValues **by content**: an equal-content object (the inline literal a re-render recreates) is a no-op — committed edits survive; genuinely changed content re-seeds, clearing written values, tombstones **and** the parsed baseline |
 
 The readers are generic over the values shape: a typed form instance (`useForm<Values>(…)`, `createForm<Values>(…)`) checks every `name` against `FieldPath<Values>` — a typo'd path is a compile error — and resolves the value type at each path. When the form itself is untyped, annotate the call: `getValues<Values>(form)`.
+
+### Binding without hooks — `form.register`
+
+`form.register(name, options?)` returns spreadable DOM props for an uncontrolled element — react-hook-form's `register` contract without a hook, usable in dynamic lists, conditional fields and non-React adapters:
+
+```tsx
+<input {...form.register('email', {rules: {required: true}})} />
+```
+
+The returned props (`name`, `onChange`, `onBlur`, `ref`) bind an element that **never re-renders**:
+
+- `onChange` writes through the gated user-change pipeline — `rules`/`mode`/`valueAsNumber`/`valueAsDate`/`eventToValue` ride it, and extraction auto-detects file/checkbox inputs.
+- The ref attach seeds the element's `defaultValue`/`checked` into the store, wires the `'focusError'` channel (a failed submit's auto-focus and `setFocus` reach it) and bulk-reset DOM sync; detach tombstones the path unless `shouldUnregister: false` (the same StrictMode-safe snapshot/restore a bound field gets).
+- The store still carries every write: `getValues`/submit/validation read it, and `useError`/`useValue` stay reactive on a separate reader component.
+
+`useField({uncontrolled: true})` is the hook-side counterpart. See [Hooks Reference](../guides/hooks-reference.md#formregister--the-non-hook-binding) for the full contract.
 
 ### Errors
 

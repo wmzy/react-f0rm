@@ -41,14 +41,15 @@ Notes for headless callers:
 `handleSubmit(form, options)` runs the full submit state machine without a DOM target — the headless counterpart of `<Form>`'s submit wiring:
 
 ```tsx
-import {useForm, handleSubmit} from 'react-f0rm';
+import {useForm, handleSubmit, useCanSubmit} from 'react-f0rm';
 
-function Profile({onSave}: {onSave: (v: ProfileValues) => void}) {
-  const form = useForm<ProfileValues>({initialValues: {email: ''}});
+function Profile({onSave}: {onSave: (v: {email: string}) => void}) {
+  const form = useForm<{email: string}>({initialValues: {email: ''}});
+  const canSubmit = useCanSubmit(form);
   return (
     <Button
       title='Save'
-      disabled={!useCanSubmit(form)}
+      disabled={!canSubmit}
       onPress={handleSubmit(form, {
         onSubmit: values => onSave(values),
         onInvalidSubmit: errors => console.error(errors)
@@ -65,7 +66,7 @@ When the event object carries a `<form>`-like `currentTarget`, native constraint
 The same hook binds a `TextInput`:
 
 ```tsx
-import {useField, useForm} from 'react-f0rm';
+import {useField, useForm, useCanSubmit} from 'react-f0rm';
 import {TextInput, Text, View, Pressable} from 'react-native';
 
 function EmailStep() {
@@ -78,6 +79,7 @@ function EmailStep() {
 
   const email = useField({form, name: 'email'});
   const bio = useField({form, name: 'bio'});
+  const canSubmit = useCanSubmit(form);
 
   return (
     <View>
@@ -98,7 +100,7 @@ function EmailStep() {
       />
 
       <Pressable
-        disabled={!canSubmit} // useCanSubmit(form)
+        disabled={!canSubmit}
         onPress={handleSubmit(form, {onSubmit: save})}
       >
         <Text>Save</Text>

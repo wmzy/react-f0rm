@@ -11,7 +11,7 @@ A controlled input component with built-in validation support and error accessib
 | Prop | Type | Description |
 |------|------|-------------|
 | `name` | `string \| (string\|number)[]` | Field name (supports dot notation, quoted subscripts like `a['b c']`) |
-| `as` | `ComponentType` | Custom component to render |
+| `as` | `React.ElementType` | Custom component to render, or a native element tag string (`as='textarea'`, `as='select'`) |
 | `asProps` | `Record<string, any>` | Props passed directly to the `as` component (use when prop names conflict with Field's own props) |
 | `validate` | `(value, meta) => string \| FieldError \| undefined` | Field-level validator; strings are normalized to `{type: 'custom', message}`. With a typed `form` + `name`, `value` is inferred as `PathValueOf<Values, P>`; dynamic or untyped names keep it `any` (see [Typing](#typing)) |
 | `rules` | `FieldRules` | Declarative constraints (`required` / `min` / `max` / `minLength` / `maxLength` / `pattern`) compiled into a validator that runs before `validate` — see [Rules](../guides/validation.md#rules) |
