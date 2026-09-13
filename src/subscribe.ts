@@ -1,6 +1,6 @@
 import {on} from './emitter';
 import type {EventEmitter} from './emitter';
-import createPath from './path';
+import createPath, {isAncestorKey} from './path';
 import type {Name, Path} from './path';
 import type {Form, FormEvents} from './form';
 
@@ -36,9 +36,10 @@ export function onPathEvent(
       return;
     }
     // An ancestor write wakes the watched path's readers (a leaf read
-    // falls back to ancestor values) — the emitted key's stem is dynamic,
-    // so this direction still allocates one stem per emission.
-    if (key.startsWith(`${changed.key.slice(0, -1)},`)) {
+    // falls back to ancestor values). The emitted key is dynamic, so
+    // every subscriber runs this check per emission: zero-allocation
+    // charcode comparison, not a stem-string build per subscriber.
+    if (isAncestorKey(changed.key, key)) {
       cb();
       return;
     }

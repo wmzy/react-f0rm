@@ -133,7 +133,7 @@ function AgeField({form}: {form: Form<{age: number}>}) {
 
 ## `useFieldArrayItem` — one row, one subscription
 
-`useFieldArray` subscribes to the whole branch: any row's edit re-renders the component holding the array. `useFieldArrayItem({name, id})` scopes the subscription to a single row, identified by the stable `id` from `fields[i].id`:
+`useFieldArray` subscribes to the whole branch: any row's edit re-renders the component holding the array (its `fields` snapshot stays reference-stable across leaf edits, so memoized rows take no part). `useFieldArrayItem({name, id})` scopes the subscription to a single row, identified by the stable `id` from `fields[i].id`:
 
 ```tsx
 import {useFieldArray, useFieldArrayItem} from 'react-f0rm';

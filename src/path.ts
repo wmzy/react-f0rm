@@ -45,3 +45,18 @@ export function segmentsFromKey(key: string): PathSegments {
   segmentsCache.set(key, segments);
   return segments;
 }
+
+/** Is `ancestor` a strict ancestor of `key`? Both are JSON-stringified
+ * segment arrays, so an ancestor is a prefix ending exactly at a ','
+ * boundary — the mandatory comma keeps sibling lookalikes ('["tagsX"]'
+ * vs '["tags"]') from matching. Zero-allocation: `onPathEvent` runs this
+ * once per subscriber per emission, so building a stem string there
+ * would allocate on every keystroke for every field on the page. */
+export function isAncestorKey(ancestor: string, key: string): boolean {
+  const cut = ancestor.length - 1; // strip the closing ']'
+  if (key.length <= cut || key.charCodeAt(cut) !== 44) return false; // ','
+  for (let i = 0; i < cut; i++) {
+    if (key.charCodeAt(i) !== ancestor.charCodeAt(i)) return false;
+  }
+  return true;
+}

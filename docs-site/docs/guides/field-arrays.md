@@ -105,7 +105,7 @@ For large arrays, `useFieldArrayItem({name, id})` scopes the subscription to a s
 
 `useFieldArray` re-renders the component holding the array whenever any row or the array itself changes — correct for dozens of rows, wasteful for thousands. Two levers scale it up:
 
-1. **Keep the list component cheap.** The subscription is branch-scoped, so the re-render cost is your list's render cost, not the library's. Memoize row components (rows only re-render when their own props change).
+1. **Keep the list component cheap.** The subscription is branch-scoped, so the re-render cost is your list's render cost, not the library's. The `fields` snapshot keeps its reference across leaf edits (only row-count changes, reorder/`replace` movers and `keyName` changes rebuild it), so memoized row components stay asleep while a single row is edited.
 2. **Virtualize the window.** Only mounted rows exist in the DOM; `fields` still describes the whole array, but the window component maps only the visible slice:
 
 ```tsx

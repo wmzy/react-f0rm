@@ -190,6 +190,22 @@ export function useFieldArrayCore<TItem = any, K extends string = 'id'>(
   const path = usePath(options.name);
   const idsRef = useRef<string[]>([]);
 
+  // Content-cache for the fields snapshot: rebuild only when the row
+  // count, the ids array (replace swaps it), the movers' version, or
+  // keyName changed. A descendant leaf edit wakes the branch
+  // subscription and must hand back the SAME array reference — fresh
+  // `field` objects per keystroke would defeat React.memo on row
+  // components and cost N allocations per keystroke. The owner still
+  // re-renders (the reducer dispatch has no equal-state bailout, and
+  // unsubscribed getValue reads in the owner depend on it), but rows
+  // memoized on the stable field object stay asleep.
+  const fieldsCacheRef = useRef<{
+    fields: FieldArrayItem<K>[] | null;
+    ids: string[] | null;
+    version: number;
+    keyName: K;
+  }>({fields: null, ids: null, version: 0, keyName});
+
   const computeFields = useCallback(() => {
     const arr = getValueByPath(form, path) || [];
     while (idsRef.current.length < arr.length) {
@@ -198,11 +214,29 @@ export function useFieldArrayCore<TItem = any, K extends string = 'id'>(
     while (idsRef.current.length > arr.length) {
       idsRef.current.pop();
     }
-    return idsRef.current.map((id, index) => ({
+    const cache = fieldsCacheRef.current;
+    const version = arrayIdsRegistry.get(form)?.get(path.key)?.version ?? 0;
+    if (
+      cache.fields !== null &&
+      cache.ids === idsRef.current &&
+      cache.version === version &&
+      cache.fields.length === arr.length &&
+      cache.keyName === keyName
+    ) {
+      return cache.fields;
+    }
+    const fields = idsRef.current.map((id, index) => ({
       id,
       index,
       [keyName]: id
     })) as FieldArrayItem<K>[];
+    fieldsCacheRef.current = {
+      fields,
+      ids: idsRef.current,
+      version,
+      keyName
+    };
+    return fields;
   }, [form, path, keyName]);
 
   // Subscribe to 'change' events scoped to this array's branch: the array
@@ -490,7 +524,9 @@ export function useFieldArrayItemCore<TValue = any>(
  * Subscribe to a single row of a {@link useFieldArray} field — the
  * per-item counterpart `useFieldArray` alone cannot offer. `useFieldArray`
  * subscribes to the whole branch, so any row's edit re-renders the
- * component holding the array (and, without memoization, every row);
+ * component holding the array (its `fields` snapshot keeps its reference
+ * across leaf edits, so memoized rows stay asleep — without memoization
+ * every row still re-renders);
  * `useFieldArrayItem` scopes what re-renders to one row identified by its
  * stable id: editing row K re-renders only row K's component, and a
  * whole-array rewrite re-renders only rows whose value reference actually

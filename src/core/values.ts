@@ -1,5 +1,5 @@
 import {emit} from '../emitter';
-import createPath, {segmentsFromKey} from '../path';
+import createPath, {isAncestorKey, segmentsFromKey} from '../path';
 import type {Name, Path, PathSegments} from '../path';
 import type {PathValueOf, AnyPath} from '../types';
 import {freezeValues, get, isEqual, setOwned, unset} from '../util';
@@ -89,13 +89,22 @@ export function getValueByPath(
   // newest generation. Paths the ancestor's value does not carry read
   // undefined — the baseline must not fill holes inside a replaced branch.
   // The ancestor keys are precomputed on the Path, so deep-path reads pay
-  // one lookup per level, no re-serialization.
+  // one lookup per level, no re-serialization — and the tail walk reads
+  // the stored branch by offset instead of slicing a segments array per
+  // read (this is the path every row field takes after a wholesale
+  // write, e.g. each useFieldArray operation).
   for (let i = 0; i < ancestors.length; i++) {
     if (values.has(ancestors[i])) {
-      return get(
-        values.get(ancestors[i]),
-        segments.slice(segments.length - 1 - i)
-      );
+      let node: any = values.get(ancestors[i]);
+      for (
+        let j = segments.length - 1 - i;
+        j < segments.length && node != null;
+        j++
+      ) {
+        node = node[segments[j]];
+      }
+      // `get` reads a null prefix container as undefined — keep parity.
+      return node == null ? undefined : node;
     }
   }
   // Same layering as getValues: parsed values (when present) are the
@@ -260,7 +269,7 @@ export function removeFieldByPath(
   path: Path,
   options?: RemoveFieldOptions
 ): void {
-  const {key, value: segments} = path;
+  const {key} = path;
   const {emitter, values, touched, errors, validating, deleted} = form;
   const dropping = !options?.keepValue && !options?.keepDirty;
   const valueRemoved = dropping && values.delete(key);
@@ -273,7 +282,7 @@ export function removeFieldByPath(
     // initialValues and "revive" the old initial value. A tombstone never
     // shadows live values: skip it when a live ancestor or descendant key
     // already covers the branch.
-    if (!hasLiveBranch(values, segments) && !deleted.has(key)) {
+    if (!hasLiveBranch(form, path) && !deleted.has(key)) {
       deleted.add(key);
       tombstoned = true;
     }
@@ -307,22 +316,6 @@ export function removeFieldByPath(
   emit(emitter, 'validating', path);
 }
 
-type ValuesMap = Map<string, any>;
-
-/** Does a live value cover the branch at `segments` — at an ancestor key
- * or below it at a descendant key? */
-function hasLiveBranch(values: ValuesMap, segments: PathSegments): boolean {
-  const {key, ancestors} = createPath(segments);
-  for (const ancestorKey of ancestors) {
-    if (values.has(ancestorKey)) return true;
-  }
-  const stem = `${key.slice(0, -1)},`;
-  for (const k of values.keys()) {
-    if (k.startsWith(stem)) return true;
-  }
-  return false;
-}
-
 /** Longest values-Map key length seen on this form — a high-water mark
  * (never lowered) so descendant pruning can skip when no stored key is
  * longer than the written path: a descendant key always extends its
@@ -335,6 +328,24 @@ function noteValuesKeyLength(form: Form, key: string): void {
   if ((maxKeyLengths.get(form) ?? 0) < key.length) {
     maxKeyLengths.set(form, key.length);
   }
+}
+
+/** Does a live value cover the branch at `path` — at an ancestor key or
+ * below it at a descendant key? The caller's precomputed `path.ancestors`
+ * serve the ancestor lookups (no re-serialization), and the high-water
+ * mark skips the descendant scan when no stored key can extend
+ * `path.key` — the same guard pruneDescendantKeys rides. */
+function hasLiveBranch(form: Form, path: Path): boolean {
+  const {values} = form;
+  for (const ancestorKey of path.ancestors) {
+    if (values.has(ancestorKey)) return true;
+  }
+  if ((maxKeyLengths.get(form) ?? 0) <= path.key.length) return false;
+  const stem = `${path.key.slice(0, -1)},`;
+  for (const k of values.keys()) {
+    if (k.startsWith(stem)) return true;
+  }
+  return false;
 }
 
 /** Writing a value replaces the subtree below the written path, so drop
@@ -350,14 +361,15 @@ function pruneDescendantKeys(form: Form, {key}: Path): void {
 }
 
 /** Writing a value revives its whole branch: drop any removal tombstone
- * for the path itself, its ancestors, or its descendants. */
+ * for the path itself, its ancestors, or its descendants (the shared
+ * zero-allocation ancestor comparison). */
 function reviveBranch(deleted: Set<string>, {key}: Path): void {
   if (!deleted.size) return;
   for (const tombstone of deleted) {
     if (
       tombstone === key ||
-      tombstone.startsWith(`${key.slice(0, -1)},`) ||
-      key.startsWith(`${tombstone.slice(0, -1)},`)
+      isAncestorKey(tombstone, key) ||
+      isAncestorKey(key, tombstone)
     ) {
       deleted.delete(tombstone);
     }

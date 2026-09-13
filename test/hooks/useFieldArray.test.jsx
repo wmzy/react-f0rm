@@ -160,6 +160,72 @@ describe('useFieldArray', () => {
     expect(getValueByPath(form, createPath('tags[0]'))).toBe('b');
   });
 
+  it('keeps the fields array reference stable across descendant leaf edits', () => {
+    // The owner re-renders on branch wakes (the sanity check above), but
+    // a leaf edit changes nothing `fields` carries (ids + indices): the
+    // snapshot must be the same array reference, or every React.memo row
+    // component re-renders on each keystroke and N field objects get
+    // allocated per edit.
+    const form = createForm({initialValues: {tags: [{name: 'a'}]}});
+    let api;
+    function TagsArray() {
+      api = useFieldArray({name: 'tags', form});
+      return <div>{api.fields.length}</div>;
+    }
+    render(<TagsArray />);
+    const before = api.fields;
+    act(() => setValue(form, 'tags[0].name', 'b'));
+    expect(api.fields).toBe(before);
+
+    // A whole-array update keeps the snapshot too — ids and indices
+    // are unchanged.
+    act(() => api.update(0, {name: 'c'}));
+    expect(api.fields).toBe(before);
+
+    // The movers rebuild: append grows the list, swap reshuffles the ids,
+    // replace swaps the ids array entirely.
+    act(() => api.append({name: 'd'}));
+    expect(api.fields).not.toBe(before);
+    expect(api.fields).toHaveLength(2);
+    const afterAppend = api.fields;
+    act(() => api.swap(0, 1));
+    expect(api.fields).not.toBe(afterAppend);
+    const [id0, id1] = api.fields.map(f => f.id);
+    act(() => api.replace([{name: 'x'}, {name: 'y'}]));
+    expect(api.fields.map(f => f.id)).not.toEqual([id0, id1]);
+  });
+
+  it('a single-row edit re-renders only the edited memoized row', () => {
+    // Observable end of the stable fields snapshot: fresh field objects
+    // per keystroke would break React.memo on row components and drag
+    // every row into the render.
+    let rowRenders = 0;
+    const Row = React.memo(function Row({form, field}) {
+      rowRenders++;
+      const f = useField({form, name: ['tags', field.index, 'name']});
+      return <input value={f.value ?? ''} readOnly />;
+    });
+    function Tags({form}) {
+      const {fields} = useFieldArray({name: 'tags', form});
+      return (
+        <div>
+          {fields.map(f => (
+            <Row key={f.id} form={form} field={f} />
+          ))}
+        </div>
+      );
+    }
+    const form = createForm({
+      initialValues: {tags: [{name: 'a'}, {name: 'b'}, {name: 'c'}]}
+    });
+    render(<Tags form={form} />);
+    expect(rowRenders).toBe(3);
+    act(() => setValue(form, 'tags[1].name', 'x'));
+    // The owner re-renders (branch wake), but sibling memo rows stay
+    // asleep; only row 1's own value subscription re-renders it.
+    expect(rowRenders).toBe(4);
+  });
+
   it('still re-renders and syncs on its own append/remove/swap', () => {
     const form = createForm({initialValues: {tags: ['a', 'b']}});
     let renders = 0;
