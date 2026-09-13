@@ -96,3 +96,7 @@ function Signup() {
 ```
 
 Any library implementing the [Standard Schema](https://standardschema.dev) spec (zod v3.24+/v4, valibot v1, arktype, …) works the same way. For field-level binding, pass a field schema directly (`<Field name='email' validate={z.string().email()} />`) or use one adapter — see [Schema Resolvers](./api/resolvers.md).
+
+## Try It Live
+
+Every bound component, the field-array movers, the hook-free `register` binding, the devtools and the uncontrolled mode run in the deployed [Storybook gallery](https://wmzy.github.io/react-f0rm/storybook). From this repo, `npm run storybook` serves the same gallery locally with live code editing.

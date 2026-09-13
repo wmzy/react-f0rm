@@ -73,12 +73,12 @@ The `register` rule subset maps onto the `rules` prop:
 | `min` / `max` (numbers) | `rules={{min, max}}` — message overrides via `messages: {min: '…'}` |
 | `minLength` / `maxLength` | `rules={{minLength, maxLength}}` |
 | `pattern: {value, message}` | `rules={{pattern: {value, message}}}` |
-| `validate: fn` | `validate={fn}` — receives the **typed** value at the field's path (`PathValueOf<Values, P>`) plus `meta` (`signal` included); may be async |
+| `validate: fn` | `validate={fn}` on `useField`/`<Field>` — receives the **typed** value at the field's path (`PathValueOf<Values, P>`) plus `meta` (`signal` included); may be async. Not a `register` option — a `register` binding carries it as `rules: {validate: fn}` (the declarative `FieldRules` shape, named-record form included) |
 | `valueAsNumber` / `valueAsDate` | `<Field valueAsNumber />` / `<Field valueAsDate />` |
 | `setValueAs` / `onChange` | `eventToValue={e => …}` (Field) or the raw `onChange` from `useField` |
 | `disabled` | `disabled` — OR-ed with the form-level `createForm({disabled})` / `setDisabled` flag |
 | `shouldUnregister` | `shouldUnregister` per field (see [Pitfalls](#pitfalls)) |
-| `deps` (re-validate when another field changes) | `validateDeps={['password']}` per field, or form-level `createForm({validateDeps})` |
+| `deps` (re-validate when another field changes) | not a `register` option — `validateDeps` is a `useField` option (and `<Field>` does not forward it); form-level `createForm({validateDeps})` or `validateMode` covers register-bound fields |
 
 ### 3. Keep the uncontrolled model where you need it
 

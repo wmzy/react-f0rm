@@ -64,6 +64,11 @@ const config: Config = {
           label: 'Docs',
         },
         {
+          href: 'https://wmzy.github.io/react-f0rm/storybook',
+          label: 'Storybook',
+          position: 'right',
+        },
+        {
           href: 'https://github.com/wmzy/react-f0rm',
           label: 'GitHub',
           position: 'right',
@@ -84,6 +89,10 @@ const config: Config = {
           title: 'Community',
           items: [
             {label: 'GitHub', href: 'https://github.com/wmzy/react-f0rm'},
+            {
+              label: 'Storybook gallery',
+              href: 'https://wmzy.github.io/react-f0rm/storybook',
+            },
           ],
         },
       ],

@@ -118,7 +118,12 @@ function Checkout() {
 
 function AddressSection({form: parent, handle}) {
   const address = useForm({initialValues: {street: '', city: '', zip: ''}});
-  handle.current = address; // the parent reads it at submit
+  // The parent reads the child at submit time. Refs update in effects,
+  // never during render — a render-phase write would fight React's
+  // replay semantics and reads as a side effect.
+  React.useEffect(() => {
+    handle.current = address;
+  }, [handle, address]);
   React.useEffect(
     () =>
       subscribe(address, {

@@ -235,7 +235,7 @@ getValues(form); // {age: 42} — a real number, not the raw string
 
 - **When it is written back:** each successful form-level validation replaces the baseline with the schema's complete output tree — `getValues()` and the submit callbacks (`onSubmit` / `onValidSubmit`) read coerced/transformed values from then on (`z.coerce.number()` hands back a real `number`; fields the schema dropped disappear from reads).
 - **Live edits win:** the baseline sits between `initialValues` and live edits — a field the user changes afterwards still reads its edited value.
-- **Parsing is not an edit:** dirty state keeps comparing live edits against `initialValues` only, so a successful parse never marks a field dirty.
+- **Parsing is not an edit:** dirty state keeps comparing live edits against the field's effective baseline — `initialValues` unless a committed `shouldDirty: false` write superseded it — never the parsed output, so a successful parse never marks a field dirty.
 - **Reset clears it:** `reset()` and `setInitialValues()` drop the whole baseline; `resetField(form, name)` removes the field's path from it so the initial value is pinned back.
 
 ## Async Validation
@@ -406,7 +406,7 @@ setValue(form, 'email', 'a@b.com', {
 });
 ```
 
-Dirty state is derived, not marked — a field is dirty while its live value differs from `initialValues`. `shouldDirty: false` declares the write a **commit instead of an edit**: `getDirtyFields`/`isDirty`/`getFieldState().isDirty` read the field as clean immediately, and a later write dirties it only by differing from the new baseline. Use it for programmatic writes that are not user input — normalized values, autofill, defaults applied after mount. Committed baselines follow the lifecycle: `reset`, `setInitialValues`, `resetField`/`removeField` drop them, and a wholesale ancestor write (a `useFieldArray` rewrite) drops baselines beneath it.
+Dirty state is derived, not marked — a field is dirty while its live value differs from its effective baseline: `initialValues` by default, or the last committed write once `shouldDirty: false` installed one. `shouldDirty: false` declares the write a **commit instead of an edit**: `getDirtyFields`/`isDirty`/`getFieldState().isDirty` read the field as clean immediately, and a later write dirties it only by differing from the new baseline. Use it for programmatic writes that are not user input — normalized values, autofill, defaults applied after mount. Committed baselines follow the lifecycle: `reset`, `setInitialValues`, `resetField`/`removeField` drop them, and a wholesale ancestor write (a `useFieldArray` rewrite) drops baselines beneath it.
 
 The value may also be an updater receiving the current value (TanStack `setFieldValue` contract): `setValue(form, 'count', c => c + 1)`. The tradeoff: a function can never itself be stored as a value through `setValue`.
 

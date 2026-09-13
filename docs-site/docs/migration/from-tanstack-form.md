@@ -22,7 +22,7 @@ This guide maps TanStack Form v1 (`@tanstack/react-form`) concepts to react-f0rm
 | Server errors | Validator returning `{form, fields}`, or `form.setErrorMap` | `setServerErrors(form, {field: message})` — one channel, `type: 'server'` |
 | Arrays | `mode="array"` + `field.pushValue/removeValue/…` | `useFieldArray` + `append/remove/insert/swap/move/replace/update`, stable row ids |
 | Paths | String paths, deeply inferred types (`people[0].name`) | `FieldPath<T>`-checked dotted or segment paths (`['people', 0, 'name']`) |
-| Dirty semantics | Persistent: changed-then-reverted stays dirty (`isDefaultValue` opts out) | Value comparison: reverting to `initialValues` makes the field clean again |
+| Dirty semantics | Persistent: changed-then-reverted stays dirty (`isDefaultValue` opts out) | Value comparison: reverting to the field's effective baseline (`initialValues`, or a committed `shouldDirty: false` write) makes it clean again |
 
 ## Migration Steps
 
@@ -257,7 +257,7 @@ const form = createForm({
 Differences to expect:
 
 - Error shape: TanStack exposes them per field as `StandardSchemaV1Issue[]` (via `field.state.meta.errors` and the form `errorMap`); react-f0rm stores `{type: 'standard', message}` entries in the field's `FieldError[]` — every issue is kept, and `error`/`useError` surface the first.
-- **Parsed output.** TanStack does not preserve the schema's transformed output — you parse again inside `onSubmit` to get coerced values. react-f0rm's form-level adapter stores the schema's parsed output as a `parsedValues` baseline: `getValues()` reads it for any field without a live edit (`z.coerce.number()` hands back a real `number`), while a live edit always wins over the baseline — "the fields the user touched last" semantics. Dirty state keeps comparing live edits against `initialValues` only; parsing never marks a field dirty. Mind the corollary: a field the user just edited keeps reading its raw input — the live edit shadows the parsed baseline for as long as it exists, and submit re-reads through the same layering — so a coerce-on-submit flow must coerce inside the handler rather than waiting for validation to "catch up".
+- **Parsed output.** TanStack does not preserve the schema's transformed output — you parse again inside `onSubmit` to get coerced values. react-f0rm's form-level adapter stores the schema's parsed output as a `parsedValues` baseline: `getValues()` reads it for any field without a live edit (`z.coerce.number()` hands back a real `number`), while a live edit always wins over the baseline — "the fields the user touched last" semantics. Dirty state keeps comparing live edits against the field's effective baseline — `initialValues` unless a committed `shouldDirty: false` write superseded it — never the parsed output; parsing never marks a field dirty. Mind the corollary: a field the user just edited keeps reading its raw input — the live edit shadows the parsed baseline for as long as it exists, and submit re-reads through the same layering — so a coerce-on-submit flow must coerce inside the handler rather than waiting for validation to "catch up".
 - Legacy resolvers: older zod (`zodResolver`) and yup (`yupResolver`) versions of zod v3.24- / yup ship from their own entry points (`react-f0rm/resolvers/zod`, `/yup`).
 
 ### 5. Fine-grained subscriptions: `form.subscribe(selector)` / `useSelector` → `useWatch` / `subscribe`
@@ -489,7 +489,7 @@ When migrating from React Hook Form habits: dotted numeric paths (`'people.0.nam
 - `listeners` with `onChangeListenTo` (a field reacting to *other* fields' changes). Use `subscribe` for the linkage imperatively, or validate cross-field rules at the form level (`createForm({validate})`).
 - `onSubmitMeta` (extra data passed through `handleSubmit`). Close it over the values in your own callback.
 - Field-level `isPristine` / `isDefaultValue` / `isBlurred` meta. react-f0rm exposes touched/dirty at the form level (`useTouchedFields`, `useDirtyFields`, `hasTouched(form, name)`).
-- Persistent dirty semantics: react-f0rm's dirty comparison is against `initialValues` — a reverted edit is clean again (TanStack keeps such fields dirty unless `isDefaultValue` is used).
+- Persistent dirty semantics: react-f0rm's dirty comparison is against the field's effective baseline (`initialValues` unless a committed `shouldDirty: false` write superseded it) — a reverted edit is clean again (TanStack keeps such fields dirty unless `isDefaultValue` is used).
 
 **TanStack Form v1 has no equivalent of:**
 
