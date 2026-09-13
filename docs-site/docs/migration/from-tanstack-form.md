@@ -131,25 +131,24 @@ function UsernameField({form}: {form: FormInstance<Values>}) {
 
 Both libraries re-render exactly the field that changed; the difference is the plumbing: TanStack subscribes through signals you select manually, react-f0rm wires field-level subscriptions through `useSyncExternalStore` internally.
 
-**Rendering into a design system.** TanStack's `createFormHook` registers reusable `fieldComponents` (`<field.TextField />`) and composes big forms with `withForm`. react-f0rm composes with UI kits directly — the haze-ui `FormItem`, for example, already speaks react-f0rm: it takes `form`/`name`/`validate` and hands your control the wiring (id, error id, `aria-invalid`, blur):
+**Rendering into a design system.** TanStack's `createFormHook` registers reusable `fieldComponents` (`<field.TextField />`) and composes big forms with `withForm`. react-f0rm's counterpart is a plain adapter component — wrap `useField` once per kit and every control it ships reuses it. The [UI-kit integration guide](../guides/ui-integration.md) carries ready cookbook adapters (MUI, antd, Radix, shadcn); a minimal `FormItem`-style adapter:
 
 ```tsx
-// After: react-f0rm + haze-ui FormItem
-import {FormItem} from 'haze-ui';
+// After: react-f0rm — one adapter, reused by every control in the kit
+import {useField, fieldErrorId} from 'react-f0rm';
 
-<FormItem form={form} name="email" mode="onBlur" validate={checkEmail}>
-  {({id, errorId, invalid, control, onBlur}) => (
-    <Input
-      id={id}
-      value={control}
-      type="email"
-      aria-invalid={invalid}
-      aria-describedby={invalid ? errorId : undefined}
-      onBlur={onBlur}
-    />
-  )}
-</FormItem>
+function FormItem({form, name, validate, children}) {
+  const {inputProps, error} = useField({form, name, validate});
+  return (
+    <div>
+      {children(inputProps)}
+      {error && <span role="alert" id={fieldErrorId(name)}>{error}</span>}
+    </div>
+  );
+}
 ```
+
+`inputProps` carries the full DOM wiring — value, event extraction, blur, the focus channel and the `aria-invalid`/`aria-describedby` pair.
 
 There is no `withForm` equivalent — split big forms by passing the `form` instance to child components (or share it through `createFormContext<Values>()`'s typed provider).
 
@@ -294,7 +293,7 @@ For slices the named hooks don't cover, `useWatch` subscribes to a form event an
 
 ```tsx
 // After: react-f0rm
-import {useWatch} from 'react-f0rm';
+import {useWatch, getValue, getErrors} from 'react-f0rm';
 
 const province = useWatch(form, 'change', () => getValue(form, 'province'));
 const hasAnyError = useWatch(form, 'errors', () => getErrors(form).length > 0);

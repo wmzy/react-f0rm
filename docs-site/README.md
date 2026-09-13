@@ -1,41 +1,22 @@
-# Website
+# Docs site
 
-This website is built using [Docusaurus](https://docusaurus.io/), a modern static website generator.
-
-## Installation
-
-```bash
-yarn
-```
-
-## Local Development
-
-```bash
-yarn start
-```
-
-This command starts a local development server and opens up a browser window. Most changes are reflected live without having to restart the server.
+Docusaurus site for https://wmzy.github.io/react-f0rm/ — guides, API reference, examples and migration notes. A pnpm workspace member; install from the repo root.
 
 ## Build
 
-```bash
-yarn build
+```sh
+npm run docs:build       # repo root: builds the static site into docs-site/build
+cd docs-site && npx tsc  # typechecks the React pages (docusaurus build does not)
 ```
 
-This command generates static content into the `build` directory and can be served using any static contents hosting service.
+The build throws on broken internal links (`onBrokenLinks: 'throw'`).
 
-## Deployment
+## Deploy
 
-Using SSH:
+No manual deploy: `.github/workflows/deploy-docs.yml` builds the site and pushes `docs-site/build` to the `gh-pages` branch.
 
-```bash
-USE_SSH=true yarn deploy
-```
+## Structure
 
-Not using SSH:
-
-```bash
-GIT_USER=<Your GitHub username> yarn deploy
-```
-
-If you are using GitHub pages for hosting, this command is a convenient way to build the website and push to the `gh-pages` branch.
+- `docs/` — the markdown content; the sidebar order lives in `sidebars.ts`.
+- `src/pages/` — landing page (`index.tsx`) and feature cards.
+- `static/` — favicon and logos.
