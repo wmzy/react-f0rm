@@ -48,9 +48,9 @@ function BundleSize() {
             <Heading as="h2">Tiny Bundle</Heading>
             <p className={styles.bundleSize}>~15 KB</p>
             <p>
-              gzip core (14 KB brotli), one shared runtime dependency.
-              Devtools, server, persist and resolvers ship as separate
-              tree-shakeable entries.
+              15.2 KB gzip core (13.9 KB brotli), one shared runtime
+              dependency. Devtools, server, persist and resolvers ship as
+              separate tree-shakeable entries.
             </p>
           </div>
         </div>

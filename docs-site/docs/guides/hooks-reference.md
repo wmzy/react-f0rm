@@ -4,7 +4,7 @@ sidebar_position: 12
 
 # Hooks Reference
 
-The hooks that do not bind to a DOM element — watching state, projecting slices, transforming display values, and per-row array subscriptions.
+The hooks that do not bind to a DOM element — watching state and state flags, projecting slices, transforming display values, and per-row array subscriptions.
 
 ## `useWatch` — a single event, a getter, an optional comparator
 
@@ -98,6 +98,32 @@ errors.items?.[0]?.name?.[0]?.message;
 ```
 
 `FieldErrorsTree<T>` mirrors the values shape: objects recurse, arrays become arrays of the item's tree, leaves hold `FieldError[] | undefined` (primitives, `Date`/`File`/`FileList`/`Map`/`Set` and `OpaqueTypes`-registered leaves). Both views share one version-bumped cache — stable references, re-renders only when an error write changed content. One insertion-order rule: a row-level error (`items[0]`) and a field error (`items[0].name`) cannot share the slot — whichever landed later owns it; the flat record never conflicts.
+
+## State flags — one boolean per subscription
+
+Thin `useWatch` wrappers over the submission/loading/status channels; each re-renders only while its own flag holds.
+
+```tsx
+import {
+  useIsValidating,
+  useIsSubmitSuccessful,
+  useFormError,
+  useFormErrors,
+  useIsValid,
+  useIsLoading
+} from 'react-f0rm';
+```
+
+| Hook | Returns | Semantics |
+|------|---------|-----------|
+| `useIsValidating(form)` | `boolean` | `form.validating.size > 0` — a field's pending debounce window or in-flight async validator, or a form-level round. Flips true when the first round opens, false when the last settles (churn among concurrent marks costs no render). The stricter submit gate: combine with `useCanSubmit` |
+| `useIsSubmitSuccessful(form)` | `boolean` | The last submit's verdict: `true` once validation and `onSubmit` completed without throwing, `false` after a failed submit and before any submit ran (the falsy reading of the undefined initial/reset state). Flips in the same tick the outcome lands — the success banner / redirect-on-success hook |
+| `useIsValid(form)` | `boolean` | `!hasErrors(form)` — RHF `isValid` semantics: any stored error (client or server backfill) flips it; in-flight validation does not |
+| `useIsLoading(form)` | `boolean` | An async `initialValues` source (Promise, or thunk returning one) is still pending — gate the UI until the resolved baseline lands |
+| `useFormError(form)` | `string \| undefined` | The `FORM_ERROR` slot's first error as display text — where a form-level `validate` record's `_form` entry and path-less Standard Schema issues land. The imperative twin is `getError(form, FORM_ERROR)` |
+| `useFormErrors(form)` | `FieldError[]` | Every form-level error, insertion order; empty and reference-stable while the slot is clean. The imperative twin is `getFieldErrors(form, FORM_ERROR)` |
+
+The submission-count / status flags (`useIsSubmitting`, `useSubmitCount`, `useCanSubmit`, `useStatus`) live on the [`useForm` API page](../api/use-form.md#related-hooks) — `useFormState(form)` folds several of these (plus `isDirty`/`errors`/`disabled`) into one aggregate subscription.
 
 ## `form.register` — the non-hook binding
 

@@ -16,6 +16,9 @@ A controlled input component with built-in validation support and error accessib
 | `validate` | `(value, meta) => string \| FieldError \| undefined` | Field-level validator; strings are normalized to `{type: 'custom', message}`. With a typed `form` + `name`, `value` is inferred as `PathValueOf<Values, P>`; dynamic or untyped names keep it `any` (see [Typing](#typing)) |
 | `rules` | `FieldRules` | Declarative constraints (`required` / `min` / `max` / `minLength` / `maxLength` / `pattern`) compiled into a validator that runs before `validate` — see [Rules](../guides/validation.md#rules) |
 | `validateDebounce` | `number` | Milliseconds to debounce this field's validation kicks (default: `0`); while pending, the field counts as validating so `trigger`/submit wait out the window — see [Async Validation](../guides/validation.md#async-validation) |
+| `mode` | `ValidationMode` | Per-field validation timing override — this field validates on its own schedule instead of the form-level `createForm({mode})` (e.g. one `'onBlur'` field on an `'onSubmit'` form). `reValidateMode` stays form-level: once any field has an error, re-validation follows the form's flag for every field — see [Validation Timing](../guides/validation.md#validation-timing) |
+| `asyncAlways` | `boolean` | Run this field's debounced validator even when its `required` gate failed — both verdicts land per-source. Overrides the form-level `createForm({asyncAlways})` flag in either direction |
+| `uncontrolled` | `boolean` | Pin the value at mount and skip the value subscription — typing re-renders nothing (react-hook-form `register` model); bulk operations (reset/setInitialValues) sync the DOM element directly — see [useField](./use-field.md#options) |
 | `validateOnMount` | `boolean` | Validate this field once on mount — overrides the form-level `createForm({validateOnMount})` / `<Form validateOnMount>` flag in either direction |
 | `valueAsNumber` | `boolean` | Store `e.target.valueAsNumber` instead of the string value (RHF `register` option for `<input type="number">`); `NaN` passes through when the input cannot be parsed. `eventToValue` wins |
 | `valueAsDate` | `boolean` | Store `e.target.valueAsDate` instead of the string value (RHF `register` option for date/time inputs); `null` passes through when the input cannot be parsed. `eventToValue` wins; combined with `valueAsNumber`, DEV warns and number wins |
@@ -45,7 +48,7 @@ All props **not** consumed by `Field` are forwarded to the underlying component 
 />
 ```
 
-The following props are **consumed** by `Field` and will **not** be forwarded: `name`, `as`, `asProps`, `validate`, `rules`, `validateDebounce`, `delayError`, `disabled`, `initialValue`, `eventToValue`, `valueToProps`, `renderError`, `form`, `shouldUnregister`.
+The following props are **consumed** by `Field` and will **not** be forwarded: `name`, `as`, `asProps`, `validate`, `rules`, `validateDebounce`, `validateOnMount`, `valueAsNumber`, `valueAsDate`, `asyncAlways`, `mode`, `uncontrolled`, `delayError`, `disabled`, `initialValue`, `eventToValue`, `valueToProps`, `renderError`, `form`, `shouldUnregister`.
 
 The component rendered via `as` receives:
 - `value` — the current field value

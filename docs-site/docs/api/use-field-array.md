@@ -43,14 +43,25 @@ Declare the row type and every mover checks its value argument:
 | Property | Type | Description |
 |----------|------|-------------|
 | `fields` | `{ id: string; index: number }[]` | Array items with stable IDs |
-| `append` | `(value: Item) => void` | Add to end |
-| `prepend` | `(value: Item) => void` | Add to start |
-| `insert` | `(index: number, value: Item) => void` | Insert at index |
+| `append` | `(value: Item, options?: {focus?: boolean \| string}) => void` | Add to end |
+| `prepend` | `(value: Item, options?: {focus?: boolean \| string}) => void` | Add to start |
+| `insert` | `(index: number, value: Item, options?: {focus?: boolean \| string}) => void` | Insert at index |
 | `remove` | `(indices: number \| number[]) => void` | Remove one row or several in a single write — order-insensitive, duplicates and out-of-range indices ignored |
 | `swap` | `(from: number, to: number) => void` | Swap two items |
 | `move` | `(from: number, to: number) => void` | Move item |
 | `replace` | `(values: Item[]) => void` | Replace the whole list — every row id is regenerated (length may change) |
 | `update` | `(index: number, value: Item) => void` | Overwrite one value, keeping that row's id — no key churn |
+
+### Row-add focus
+
+The row-adding movers take an optional second argument: `{focus: true}` focuses the new row's first mounted child field once it commits (the row's fields mount during the commit, so the focus resolves one task later), `{focus: 'fieldName'}` names the child field to focus. No mounted target is a silent no-op. Opt-in — omit the option and the write behaves as usual:
+
+```tsx
+const {append, insert} = useFieldArray({name: 'tags'});
+
+append({value: ''}, {focus: true});      // focus the new row's first field
+insert(0, {value: ''}, {focus: 'name'}); // focus its `name` field
+```
 
 Out-of-range indices on `insert`/`remove`/`swap`/`move`/`update` are silent no-ops — values, row ids and the render count all stay untouched.
 
