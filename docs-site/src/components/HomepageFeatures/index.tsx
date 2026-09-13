@@ -72,6 +72,42 @@ const FeatureList: FeatureItem[] = [
       </>
     ),
   },
+  {
+    title: 'Hook-free register',
+    icon: '🔌',
+    description: (
+      <>
+        <code>{'<input {...form.register(\'email\')} />'}</code> binds an
+        uncontrolled element that never re-renders — react-hook-form's{' '}
+        <code>register</code> contract, plus <code>uncontrolled: true</code>{' '}
+        on the hook side. The store still carries every write.
+      </>
+    ),
+  },
+  {
+    title: 'React 19 Server Actions',
+    icon: '🌐',
+    description: (
+      <>
+        <code>{'<Form action>'}</code> dispatches validated, schema-coerced
+        values as <code>FormData</code>; an action returning{' '}
+        <code>{'{errors}'}</code> hydrates the fields as server errors.{' '}
+        <code>react-f0rm/server</code> re-validates payloads without React.
+      </>
+    ),
+  },
+  {
+    title: 'Accessible Errors',
+    icon: '♿',
+    description: (
+      <>
+        <code>aria-invalid</code> + <code>aria-describedby</code> wiring on
+        every bound field, and <code>{'<ErrorSummary />'}</code> — a
+        GOV.UK-style summary box that links every error to its field and
+        focuses it on click.
+      </>
+    ),
+  },
 ];
 
 function Feature({title, description, icon}: FeatureItem) {

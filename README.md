@@ -133,7 +133,7 @@ const form = createForm({
 });
 ```
 
-Try the components without writing an app: `npm run storybook` (this repo) serves the Storybook gallery — every bound component, rules, field arrays, devtools and the uncontrolled mode are live-editable there. The [docs site](https://wmzy.github.io/react-f0rm/) carries the full guides.
+Try the components without writing an app: `npm run storybook` (this repo) serves the Storybook gallery — every bound component, rules, field arrays, devtools, the hook-free `register` binding, `ErrorSummary` and the uncontrolled mode are live-editable there. The [docs site](https://wmzy.github.io/react-f0rm/) carries the full guides.
 
 ## Benchmarks
 
@@ -171,7 +171,7 @@ Short version: **pick react-f0rm** for controlled components with true per-field
 ## Docs Map
 
 - Guides: [Validation](https://wmzy.github.io/react-f0rm/docs/guides/validation) · [Field Arrays](https://wmzy.github.io/react-f0rm/docs/guides/field-arrays) · [Submission](https://wmzy.github.io/react-f0rm/docs/guides/submission) · [Sub-forms](https://wmzy.github.io/react-f0rm/docs/guides/sub-forms) · [Derived Fields](https://wmzy.github.io/react-f0rm/docs/guides/derived-fields) · [React 19 Server Actions](https://wmzy.github.io/react-f0rm/docs/guides/react19-server-actions) · [SSR](https://wmzy.github.io/react-f0rm/docs/guides/ssr) · [TypeScript](https://wmzy.github.io/react-f0rm/docs/guides/typescript) · [Custom components](https://wmzy.github.io/react-f0rm/docs/guides/custom-components) · [UI-kit integration](https://wmzy.github.io/react-f0rm/docs/guides/ui-integration) · [Testing](https://wmzy.github.io/react-f0rm/docs/guides/testing) · [Hooks Reference](https://wmzy.github.io/react-f0rm/docs/guides/hooks-reference) · [Headless & React Native](https://wmzy.github.io/react-f0rm/docs/guides/headless-react-native)
-- Examples: [Basic](https://wmzy.github.io/react-f0rm/docs/examples/basic) · [Dynamic fields](https://wmzy.github.io/react-f0rm/docs/examples/dynamic) · [Real-world form](https://wmzy.github.io/react-f0rm/docs/examples/real-world-form) (wizard + cross-field validation + server backfill)
+- Examples: [Basic](https://wmzy.github.io/react-f0rm/docs/examples/basic) · [Dynamic fields](https://wmzy.github.io/react-f0rm/docs/examples/dynamic) · [Hook-free register binding](https://wmzy.github.io/react-f0rm/docs/examples/register-binding) · [Real-world form](https://wmzy.github.io/react-f0rm/docs/examples/real-world-form) (wizard + cross-field validation + server backfill)
 - Migration: [from Formik](https://wmzy.github.io/react-f0rm/docs/migration/from-formik) · [from React Hook Form](https://wmzy.github.io/react-f0rm/docs/migration/from-react-hook-form) · [from TanStack Form](https://wmzy.github.io/react-f0rm/docs/migration/from-tanstack-form) · [Breaking changes](https://wmzy.github.io/react-f0rm/docs/migration/breaking-changes)
 
 ## Development

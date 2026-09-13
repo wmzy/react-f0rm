@@ -19,7 +19,7 @@ const sidebars: SidebarsConfig = {
     {
       type: 'category',
       label: 'Examples',
-      items: ['examples/basic', 'examples/dynamic', 'examples/real-world-form'],
+      items: ['examples/basic', 'examples/dynamic', 'examples/register-binding', 'examples/real-world-form'],
     },
     {
       type: 'category',

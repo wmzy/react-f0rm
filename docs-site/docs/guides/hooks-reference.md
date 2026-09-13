@@ -97,7 +97,7 @@ const errors = useErrorsTree(form); // FieldErrorsTree<Profile>
 errors.items?.[0]?.name?.[0]?.message;
 ```
 
-`FieldErrorsTree<T>` mirrors the values shape: objects recurse, arrays become arrays of the item's tree, leaves hold `FieldError[] | undefined` (primitives, `Date`/`File`/`FileList`/`Map`/`Set` and `OpaqueTypes`-registered leaves). Both views share one version-bumped cache — stable references, re-renders only when an error write changed content. One insertion-order rule: a row-level error (`items[0]`) and a field error (`items[0].name`) cannot share the slot — whichever landed later owns it; the flat record never conflicts.
+`FieldErrorsTree<T>` mirrors the values shape: objects recurse, arrays become arrays of the item's tree, leaves hold `FieldError[] | undefined` (primitives, `Date`/`File`/`FileList`/`Map`/`Set` and `OpaqueTypes`-registered leaves). Both views share one version-bumped cache — stable references, re-renders only when an error write changed content. One insertion-order rule: a row-level error (`items[0]`) and a field error (`items[0].name`) cannot share the slot — whichever landed later owns it; the flat record never conflicts. The headless twin is `getErrorsTree(form)` — the same snapshot as a plain function for imperative reads and non-React bindings.
 
 ## State flags — one boolean per subscription
 
