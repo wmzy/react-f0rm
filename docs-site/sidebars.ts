@@ -14,7 +14,7 @@ const sidebars: SidebarsConfig = {
     {
       type: 'category',
       label: 'API',
-      items: ['api/form', 'api/field', 'api/use-form', 'api/use-field', 'api/use-field-array', 'api/create-form-context', 'api/subscribe', 'api/resolvers', 'api/error-summary'],
+      items: ['api/form', 'api/field', 'api/use-form', 'api/use-field', 'api/use-field-array', 'api/create-form-context', 'api/subscribe', 'api/resolvers', 'api/error-summary', 'api/devtools', 'api/persist'],
     },
     {
       type: 'category',
