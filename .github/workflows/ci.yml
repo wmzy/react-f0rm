@@ -152,3 +152,7 @@ jobs:
       - run: npm run check:stories
       - run: npm run docs:build
       - run: npm run build-storybook
+      # docs:build bundles TSX without type-checking — the landing page and
+      # feature components can drift types through CI silently. docs-site's
+      # own tsconfig covers them; keep it in the gate.
+      - run: cd docs-site && npx tsc

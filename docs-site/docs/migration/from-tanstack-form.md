@@ -4,7 +4,7 @@ sidebar_position: 3
 
 # Migrating from TanStack Form
 
-This guide maps TanStack Form v1 (`@tanstack/react-form`) concepts to react-f0rm piece by piece. Every react-f0rm snippet uses the real public API — the same compositions are exercised by the repo's doc-example tests.
+This guide maps TanStack Form v1 (`@tanstack/react-form`) concepts to react-f0rm piece by piece. Every react-f0rm snippet uses the real public API.
 
 ## Key Differences
 
@@ -330,7 +330,7 @@ const unsubscribe = subscribe(form, {
 
 Semantics differ in shape, not capability: TanStack's selector diffs whatever state slice you return (values + meta + errorMap can be combined freely); react-f0rm organizes subscriptions by event type and path scope. `errors`/`touched` events match exact keys — another field's error never wakes your subscriber. A linked-field clear like the above is the canonical use of the `branch` scope.
 
-### 6. `canSubmit` / `isSubmitting` → `useIsSubmitting` / `useSubmitCount` / `isDirty`
+### 6. `canSubmit` / `isSubmitting` → `useCanSubmit` / `useIsSubmitting`
 
 TanStack drives the submit button from the composite `canSubmit` flag (false once any field is invalid *and* the form has been touched):
 
@@ -346,27 +346,26 @@ TanStack drives the submit button from the composite `canSubmit` flag (false onc
 />
 ```
 
-react-f0rm has no built-in `canSubmit` composite — compose the submission hooks:
+react-f0rm's counterpart is `useCanSubmit(form)` — `!isSubmitting && !hasErrors`, the composite the Key Differences table above names:
 
 ```tsx
 // After: react-f0rm
-import {useFormContext, useIsSubmitting, useHasErrors, useIsDirty} from 'react-f0rm';
+import {useFormContext, useCanSubmit, useIsSubmitting} from 'react-f0rm';
 
 function SaveButton() {
   const form = useFormContext();
+  const canSubmit = useCanSubmit(form);
   const isSubmitting = useIsSubmitting(form);
-  const hasErrors = useHasErrors(form);
-  const isDirty = useIsDirty(form); // any value differs from initialValues
 
   return (
-    <button type="submit" disabled={isSubmitting || hasErrors || !isDirty}>
+    <button type="submit" disabled={!canSubmit}>
       {isSubmitting ? 'Saving…' : 'Save'}
     </button>
   );
 }
 ```
 
-Mapping: `state.isSubmitting` → `useIsSubmitting(form)`; `state.submissionAttempts` → `useSubmitCount(form)`; `state.canSubmit` → compose `useHasErrors` + `useIsDirty` to taste (TanStack's exact semantics — "invalid but untouched still submits" — is `disabled={hasErrors && isDirty}`); `state.isSubmitted` has no direct hook — read `form.submitCount > 0`. `<Form>`'s submit flow sets `isSubmitting` across the entire awaited handler and tracks `isSubmitSuccessful` on the instance.
+Mapping: `state.isSubmitting` → `useIsSubmitting(form)`; `state.submissionAttempts` → `useSubmitCount(form)`; `state.canSubmit` → `useCanSubmit(form)`. TanStack's exact semantics — invalid **and untouched** still submits — is narrower; compose the granular hooks when the button must honor it (`disabled={isSubmitting || (hasErrors && isDirty)}`). `state.isSubmitted` → `useFormState(form).isSubmitted` (set on every attempt, cleared by reset), or read `form.submitCount > 0` for a one-off check. `<Form>`'s submit flow sets `isSubmitting` across the entire awaited handler and tracks `isSubmitSuccessful` on the instance.
 
 ### 7. Server-side errors → `setServerErrors`
 

@@ -28,7 +28,7 @@ react-f0rm is a lightweight, event-driven React form library with fine-grained s
 - **Async transforms** — `useTransform`'s `fromDisplay` may return a Promise, `asyncDebounceMs` debounces the commit (latest write wins, stale resolutions dropped)
 - **SSR out of the box** — `renderToString` renders initial values; hydration matches the server markup
 - **Tree-shakeable** — only pay for features you use
-- **Tiny\*\* — 15.2 KB gzipped (13.9 KB brotli), shipped minified; `devtools`/`server`/`persist`/resolvers are separate entries
+- **Tiny** — 15.2 KB gzipped (13.9 KB brotli), shipped minified; `devtools`/`server`/`persist`/resolvers are separate entries
 
 ## Benchmarks
 
