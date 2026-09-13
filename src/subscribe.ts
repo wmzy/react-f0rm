@@ -1,8 +1,9 @@
 import {on} from './emitter';
 import type {EventEmitter} from './emitter';
-import createPath, {isAncestorKey} from './path';
+import createPath, {descendantStem, isAncestorKey} from './path';
 import type {Name, Path} from './path';
 import type {Form, FormEvents} from './form';
+import {isSegmentsPath} from './core/internals';
 
 /** Subscription granularity for {@link onPathEvent}: `'leaf'` reads one
  * key (only writes at it or above matter); `'branch'` aggregates a whole
@@ -24,12 +25,9 @@ export function onPathEvent(
   cb: () => void
 ): () => void {
   const {key} = path;
-  // The watched key's descendant stem — hoisted so the branch-scope
-  // descendant check allocates nothing per emission. Keys are
-  // JSON-stringified segment arrays, so a descendant is the ancestor key
-  // minus its closing ']' plus ','; the mandatory ',' keeps sibling
-  // '["tagsX"]' from matching '["tags"]'.
-  const stem = `${key.slice(0, -1)},`;
+  // The watched key's descendant stem (see descendantStem) — hoisted so
+  // the branch-scope descendant check allocates nothing per emission.
+  const stem = descendantStem(key);
   return on(emitter, event, (changed?: Path) => {
     if (changed === undefined || changed.key === key) {
       cb();
@@ -96,12 +94,10 @@ export type SubscribeOptions = {
 };
 
 /** A segments path can hold a number (`['a', 0]`), a name list never can —
- * the same disambiguation `trigger` applies to its name argument. */
+ * the same disambiguation `trigger` applies to its name argument. The
+ * inverse of the core's {@link isSegmentsPath}, so the rule lives once. */
 function isNameList(name: Name | Name[]): name is Name[] {
-  return (
-    Array.isArray(name) &&
-    (name as (number | unknown)[]).every(part => typeof part !== 'number')
-  );
+  return Array.isArray(name) && !isSegmentsPath(name);
 }
 
 /**

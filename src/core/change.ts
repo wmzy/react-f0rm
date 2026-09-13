@@ -1,4 +1,4 @@
-import createPath from '../path';
+import createPath, {descendantStem} from '../path';
 import type {Path} from '../path';
 import type {PathValueOf, AnyPath} from '../types';
 import type {Form, FormValidateMode, ValidationMode} from '../form';
@@ -92,13 +92,12 @@ export function unregisterFieldMode(
 
 /** First key in the mounted-field registry that is a strict descendant of
  * `ancestor`, in registration order — undefined when none is mounted.
- * Same descendant rule as `onPathEvent` ('['+','+segment keeps sibling
- * lookalike keys from matching). */
+ * The descendant rule is {@link descendantStem}'s prefix match. */
 export function firstMountedDescendantKey(
   form: Form,
   ancestor: Path
 ): string | undefined {
-  const prefix = `${ancestor.key.slice(0, -1)},`;
+  const prefix = descendantStem(ancestor.key);
   for (const key of fieldModes.get(form)?.keys() ?? []) {
     if (key.startsWith(prefix)) return key;
   }

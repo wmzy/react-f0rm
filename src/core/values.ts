@@ -1,5 +1,9 @@
 import {emit} from '../emitter';
-import createPath, {isAncestorKey, segmentsFromKey} from '../path';
+import createPath, {
+  descendantStem,
+  isAncestorKey,
+  segmentsFromKey
+} from '../path';
 import type {Name, Path, PathSegments} from '../path';
 import type {PathValueOf, AnyPath} from '../types';
 import {freezeValues, get, isEqual, setOwned, unset} from '../util';
@@ -341,7 +345,7 @@ function hasLiveBranch(form: Form, path: Path): boolean {
     if (values.has(ancestorKey)) return true;
   }
   if ((maxKeyLengths.get(form) ?? 0) <= path.key.length) return false;
-  const stem = `${path.key.slice(0, -1)},`;
+  const stem = descendantStem(path.key);
   for (const k of values.keys()) {
     if (k.startsWith(stem)) return true;
   }
@@ -354,7 +358,7 @@ function hasLiveBranch(form: Form, path: Path): boolean {
 function pruneDescendantKeys(form: Form, {key}: Path): void {
   const {values} = form;
   if (!values.size || (maxKeyLengths.get(form) ?? 0) <= key.length) return;
-  const stem = `${key.slice(0, -1)},`;
+  const stem = descendantStem(key);
   for (const k of values.keys()) {
     if (k.startsWith(stem)) values.delete(k);
   }

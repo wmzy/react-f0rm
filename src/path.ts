@@ -1,4 +1,4 @@
-import {normalizePath} from './util';
+import {normalizePath, setBounded} from './util';
 
 export type PathSegments = (string | number)[];
 export type Name = string | PathSegments;
@@ -22,15 +22,10 @@ export default function create(name: Name): Path {
   return {value, key, ancestors};
 }
 
-/** FIFO bound for the segments cache — a backstop for dynamic keys;
- * eviction only costs a re-parse, never behavior (the same contract as
- * normalizePath's cache). */
-const SEGMENTS_CACHE_LIMIT = 1e4;
-
 /** Cache parsed segments per key: the dirty walks and the values merge
  * re-parse the same Map keys on every pass, so parsing happens once per
- * key shape instead of once per pass. Results are handed out by
- * reference — treat as read-only. */
+ * key shape instead of once per pass. FIFO-bounded like pathCache (see
+ * setBounded). Results are handed out by reference — treat as read-only. */
 const segmentsCache = new Map<string, PathSegments>();
 
 /** Parse a path key (the JSON form {@link create} produces) back into
@@ -39,19 +34,26 @@ export function segmentsFromKey(key: string): PathSegments {
   const cached = segmentsCache.get(key);
   if (cached) return cached;
   const segments = JSON.parse(key) as PathSegments;
-  if (segmentsCache.size >= SEGMENTS_CACHE_LIMIT) {
-    segmentsCache.delete(segmentsCache.keys().next().value!);
-  }
-  segmentsCache.set(key, segments);
+  setBounded(segmentsCache, key, segments);
   return segments;
+}
+
+/** The stem every strict descendant key of `key` starts with: the JSON
+ * key minus its closing ']' plus a ',' — the mandatory comma keeps
+ * sibling lookalike keys ('["tagsX"]' vs '["tags"]') from matching.
+ * Single definition for the prefix scans: values pruning, live-branch
+ * lookups, dirty-baseline pruning, subscription routing and the
+ * mounted-descendant search. */
+export function descendantStem(key: string): string {
+  return `${key.slice(0, -1)},`;
 }
 
 /** Is `ancestor` a strict ancestor of `key`? Both are JSON-stringified
  * segment arrays, so an ancestor is a prefix ending exactly at a ','
- * boundary — the mandatory comma keeps sibling lookalikes ('["tagsX"]'
- * vs '["tags"]') from matching. Zero-allocation: `onPathEvent` runs this
- * once per subscriber per emission, so building a stem string there
- * would allocate on every keystroke for every field on the page. */
+ * boundary (the same rule {@link descendantStem} encodes). Zero-
+ * allocation: `onPathEvent` runs this once per subscriber per emission,
+ * so building a stem string there would allocate on every keystroke for
+ * every field on the page. */
 export function isAncestorKey(ancestor: string, key: string): boolean {
   const cut = ancestor.length - 1; // strip the closing ']'
   if (key.length <= cut || key.charCodeAt(cut) !== 44) return false; // ','

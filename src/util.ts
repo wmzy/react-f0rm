@@ -1,12 +1,22 @@
 import {on} from './emitter';
 import type {EventEmitter} from './emitter';
 
-/** FIFO bound for {@link pathCache} — a backstop for dynamic keys
- * ('items[' + id + ']'); eviction drops the oldest and only costs a
- * re-parse, never behavior. */
-const PATH_CACHE_LIMIT = 1e4;
+/** FIFO bound shared by {@link pathCache} and path.ts's segments cache —
+ * a backstop for dynamic keys ('items[' + id + ']'); eviction drops the
+ * oldest and only costs a re-parse, never behavior. */
+const CACHE_LIMIT = 1e4;
 
 const pathCache = new Map<string, (string | number)[]>();
+
+/** Insert `key`/`value` into a FIFO-bounded cache (see {@link CACHE_LIMIT}),
+ * evicting the oldest entry at the bound. */
+export function setBounded<K, V>(cache: Map<K, V>, key: K, value: V): void {
+  if (cache.size >= CACHE_LIMIT) {
+    const oldest = cache.keys().next();
+    if (!oldest.done) cache.delete(oldest.value);
+  }
+  cache.set(key, value);
+}
 
 /** Test-only view of the path cache size (not re-exported from the entry). */
 export const pathCacheSize: () => number = () => pathCache.size;
@@ -18,12 +28,7 @@ export function normalizePath(
   const cached = pathCache.get(path);
   if (cached) return cached;
   const value = parsePath(path);
-  if (pathCache.size >= PATH_CACHE_LIMIT) {
-    // Insertion order is FIFO order (non-empty since size >= 1e4).
-    const oldest = pathCache.keys().next();
-    if (!oldest.done) pathCache.delete(oldest.value);
-  }
-  pathCache.set(path, value);
+  setBounded(pathCache, path, value);
   return value;
 }
 

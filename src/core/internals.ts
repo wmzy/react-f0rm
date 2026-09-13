@@ -1,5 +1,6 @@
 import {emit} from '../emitter';
 import {get} from '../util';
+import {descendantStem} from '../path';
 import type {Name, Path, PathSegments} from '../path';
 import type {FieldError, Form} from '../form';
 
@@ -84,7 +85,7 @@ export function setDirtyBaseline(form: Form, {key}: Path, value: any): void {
 export function pruneDirtyBaselines(form: Form, {key}: Path): void {
   const baselines = dirtyBaselines.get(form);
   if (!baselines?.size) return;
-  const stem = `${key.slice(0, -1)},`;
+  const stem = descendantStem(key);
   for (const baselineKey of baselines.keys()) {
     if (baselineKey.startsWith(stem)) baselines.delete(baselineKey);
   }
