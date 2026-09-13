@@ -133,9 +133,9 @@ jobs:
   # Docs and examples are user-facing API surface: the Storybook stories
   # type-check (they sit outside the root tsconfig and the eslint config
   # ignores them, so drift like a narrowed `Field as` prop used to slip
-  # through), and the Docusaurus build catches broken MDX before it lands
-  # on main — deploy-docs only runs post-merge, where a red build is a
-  # broken site, not a review signal.
+  # through), and the Docusaurus + Storybook builds catch broken MDX and
+  # story config before it lands on main — deploy-docs only runs
+  # post-merge, where a red build is a broken site, not a review signal.
   docs:
     runs-on: ubuntu-latest
     steps:
@@ -151,3 +151,4 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: npm run check:stories
       - run: npm run docs:build
+      - run: npm run build-storybook

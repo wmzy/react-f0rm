@@ -14,7 +14,7 @@ const sidebars: SidebarsConfig = {
     {
       type: 'category',
       label: 'API',
-      items: ['api/form', 'api/field', 'api/use-form', 'api/use-field', 'api/use-field-array', 'api/create-form-context', 'api/subscribe', 'api/resolvers'],
+      items: ['api/form', 'api/field', 'api/use-form', 'api/use-field', 'api/use-field-array', 'api/create-form-context', 'api/subscribe', 'api/resolvers', 'api/error-summary'],
     },
     {
       type: 'category',
@@ -24,7 +24,7 @@ const sidebars: SidebarsConfig = {
     {
       type: 'category',
       label: 'Migration',
-      items: ['migration/from-formik', 'migration/from-react-hook-form', 'migration/from-tanstack-form', 'migration/breaking-changes'],
+      items: ['migration/from-formik', 'migration/from-react-hook-form', 'migration/from-tanstack-form', 'migration/v0.1-to-v0.2', 'migration/breaking-changes'],
     },
   ],
 };

@@ -1,9 +1,7 @@
 import * as React from 'react';
 import type {StoryObj, Meta} from '@storybook/react-vite';
 
-import Form from '../src/components/Form';
-import {Field} from '../src/components/Field';
-import {useFormContext, useIsSubmitting} from '../src';
+import {Form, Field, useFormContext, useIsSubmitting} from '../src';
 
 const meta = {
   title: 'ReactF0rm/React19',

@@ -5,10 +5,7 @@ import {Form, Field, Checkbox} from '../src';
 
 const meta = {
   title: 'ReactF0rm/Basic',
-  component: Form,
-  argTypes: {
-    backgroundColor: {control: 'color'}
-  }
+  component: Form
 } as Meta;
 
 export default meta;

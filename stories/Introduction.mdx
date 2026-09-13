@@ -2,17 +2,17 @@ import { Meta } from '@storybook/addon-docs/blocks';
 
 <Meta title="ReactF0rm/Introduction" />
 
-<style>
-  {`
+# react-f0rm gallery
 
-  .highlight {
-    color: green;
-    font-size: 40px;
-  }
+A headless, event-driven React form library: field-level subscriptions re-render only the edited field, one Standard Schema adapter covers every validation library, and `register`-style bindings cover the cases where the element should never re-render.
 
-  `}
-</style>
+Everything here is live — edit the stories' code in the canvas.
 
-# Welcome to React F<span className="highlight">0</span>rm
+## What's in the gallery
 
-Simple, small and extensible react form.
+- **Basic** — `<Form>`/`<Field>` binding, `rules` validation, and integrating existing DOM (inputs, selects, checkboxes).
+- **UI Integration** — the four cookbook adapters from the [UI-integration guide](https://wmzy.github.io/react-f0rm/guides/ui-integration) rendered live: MUI, antd, Radix, shadcn.
+- **React 19** — server-action bridges: `useActionState` + `onValidSubmit`, and the awaited-action pattern where `isSubmitting` covers the whole flight.
+- **Devtools** — the live state panel from `react-f0rm/devtools`.
+
+Full guides and API reference: [docs site](https://wmzy.github.io/react-f0rm/). Run locally with `npm run storybook`.
