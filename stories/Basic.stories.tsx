@@ -74,7 +74,7 @@ export const Validation: StoryObj<typeof Form> = {
 
 const Input = ({label, ...props}: {label: string; [key: string]: any}) => (
   <div>
-    <label>{label}</label>
+    <label htmlFor={props.id}>{label}</label>
     <Field {...props} />
   </div>
 );
@@ -84,7 +84,7 @@ const Select = React.forwardRef<
   {label: string; [key: string]: any}
 >(({label, ...props}, ref) => (
   <div>
-    <label>{label}</label>
+    <label htmlFor={props.id}>{label}</label>
     <select {...props} ref={ref}>
       <option value="20">20</option>
       <option value="30">30</option>
@@ -102,8 +102,8 @@ export const IntegratingAnExistingForm: StoryObj<typeof Form> = {
         console.log('valid values:', values);
       }}
     >
-      <Input label="Name" name="name" required />
-      <Field as={Select} label="Age" name="age" />
+      <Input label="Name" name="name" id="name" required />
+      <Field as={Select} label="Age" name="age" id="age" />
       <button>SUBMIT</button>
     </Form>
   )

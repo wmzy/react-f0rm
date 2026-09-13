@@ -124,8 +124,9 @@ function ShadcnFormItem({
 }) {
   return (
     <div className="space-y-1">
-      <label>{label}</label>
-      {children}
+      <label>
+        {label} {children}
+      </label>
       {error && <p className="text-red-500 text-sm">{error}</p>}
     </div>
   );

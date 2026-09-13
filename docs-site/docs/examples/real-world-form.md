@@ -102,7 +102,8 @@ function TagsField() {
     <div>
       {fields.map((field, index) => (
         <div key={field.id}>
-          <Field name={['tags', index, 'value']} placeholder="tag" />
+          <label htmlFor={`tag-${field.id}`}>Tag</label>
+          <Field id={`tag-${field.id}`} name={['tags', index, 'value']} placeholder="tag" />
           <button type="button" onClick={() => remove(index)}>×</button>
         </div>
       ))}
@@ -145,10 +146,14 @@ function StepOne() {
   if (step !== 1) return null;
   return (
     <fieldset>
-      <Field name="email" type="email" rules={{required: true}} renderError={e => <em>{e}</em>} />
-      <Field name="username" validateDebounce={300} validate={checkUsername} renderError={e => <em>{e}</em>} />
-      <Field name="password" type="password" rules={{minLength: 8}} renderError={e => <em>{e}</em>} />
-      <Field name="confirm" type="password" renderError={e => <em>{e}</em>} />
+      <label htmlFor="email">Email</label>
+      <Field id="email" name="email" type="email" rules={{required: true}} renderError={e => <em>{e}</em>} />
+      <label htmlFor="username">Username</label>
+      <Field id="username" name="username" validateDebounce={300} validate={checkUsername} renderError={e => <em>{e}</em>} />
+      <label htmlFor="password">Password</label>
+      <Field id="password" name="password" type="password" rules={{minLength: 8}} renderError={e => <em>{e}</em>} />
+      <label htmlFor="confirm">Confirm password</label>
+      <Field id="confirm" name="confirm" type="password" renderError={e => <em>{e}</em>} />
     </fieldset>
   );
 }

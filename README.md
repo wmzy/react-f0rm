@@ -143,8 +143,7 @@ tinybench, run on a desktop-class machine (AMD Ryzen 7 8745HS). Measured rme var
 
 | Scenario | react-f0rm | Baseline | Speedup |
 |---|---|---|---|
-| Change one of 100 controlled fields | 192µs/change (~5,200 ops/s) | RHF `Controller`: 174µs (~5,800 ops/s) | parity (± noise; RHF ~10% ahead on this snapshot, the row flips run to run) |
-| Change one of 100 controlled fields | 192µs/change (~5,200 ops/s) | TanStack `form.Field`: 390µs (~2,600 ops/s) | ~2× |
+| Change one of 100 controlled fields | 192µs/change (~5,200 ops/s) | RHF `Controller`: 174µs (~5,800 ops/s) · TanStack `form.Field`: 390µs (~2,600 ops/s) | RHF: parity (± noise; RHF ~10% ahead on this snapshot, the row flips run to run) · TanStack: ~2× |
 | Components re-rendered per change | 1 of 100 `Field`s | — | — |
 | Change one of 100 uncontrolled fields | 15µs/change (~68,000 ops/s) | RHF `register`: 14µs (~74,000 ops/s) | parity (~7% apart) |
 | `getValues()`, 100 fields × depth 3 (cold compute; DEV snapshot guard on both paths) | 37µs (ownership merge) | legacy chained `set`: 103µs | 2.8× |

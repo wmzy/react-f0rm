@@ -1,5 +1,18 @@
 # Validation
 
+Everything in this guide answers one question — *where does this check live?* The fastest route to each answer:
+
+| You want | Mechanism | Section |
+|---|---|---|
+| One field's own checks (sync or async logic) | `validate` on `Field` / `useField` | [Field-level Validation](#field-level-validation) |
+| Declarative constraints with your own messages | `rules` (`required`/`min`/`max`/`minLength`/`maxLength`/`pattern`) | [Rules](#rules) |
+| Cross-field or whole-form checks | `validate` on `createForm`/`useForm`, plus `validateDeps`/`validateMode` to re-run it | [Form-level Validation](#form-level-validation) |
+| Any Standard Schema library (zod, valibot, arktype, …) | the schema straight into `validate` | [Schema Validation](#schema-validation) |
+| Debounce, cancellation, "run even when `required` fails" | `validateDebounce`, `meta.signal`, `asyncAlways` | [Async Validation](#async-validation) |
+| Validate on demand (wizard step, before navigating) | `trigger` | [Manual Trigger](#manual-trigger) |
+| Control when errors appear and clear | `mode` / `reValidateMode` | [Validation Timing](#validation-timing) |
+| Land server/API verdicts after submit | `setServerErrors` / `{errors}` from a server action | [Server-side Errors](#server-side-errors) |
+
 ## Field-level Validation
 
 Pass a `validate` function to `<Field>`. It may return a plain message string (normalized to `{type: 'custom', message}`) or a full `FieldError`:

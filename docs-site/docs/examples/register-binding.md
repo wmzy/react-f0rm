@@ -28,13 +28,17 @@ export default function RegisterForm() {
     >
       <ErrorSummary />
       <div>
-        <label>Email</label>
-        <input {...form.register('email', { rules: { required: true } })} />
+        <label htmlFor='email'>Email</label>
+        <input
+          id='email'
+          {...form.register('email', { rules: { required: true } })}
+        />
         <FieldError name='email' />
       </div>
       <div>
-        <label>Password</label>
+        <label htmlFor='password'>Password</label>
         <input
+          id='password'
           type='password'
           {...form.register('password', { rules: { minLength: 8 } })}
         />

@@ -16,16 +16,16 @@ export default function ContactForm() {
       }}
     >
       <div>
-        <label>Name</label>
-        <Field name='name' required />
+        <label htmlFor='name'>Name</label>
+        <Field id='name' name='name' required />
       </div>
       <div>
-        <label>Email</label>
-        <Field name='email' type='email' required />
+        <label htmlFor='email'>Email</label>
+        <Field id='email' name='email' type='email' required />
       </div>
       <div>
-        <label>Message</label>
-        <Field name='message' as='textarea' required />
+        <label htmlFor='message'>Message</label>
+        <Field id='message' name='message' as='textarea' required />
       </div>
       <button type='submit'>Send</button>
     </Form>
