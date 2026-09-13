@@ -38,21 +38,56 @@ function generateId(form: Form): string {
 
 /**
  * Live `id -> index` tables shared between {@link useFieldArray} and
- * {@link useFieldArrayItem}: one ids array per (form, array key), keyed
- * weakly so it dies with the form. The array is the hook's own `idsRef`
- * reference (mutated in place by the movers), so items always read the
- * latest order without owning a subscription of their own.
+ * {@link useFieldArrayItem}: one entry per (form, array key), keyed
+ * weakly so it dies with the form. The ids array is the hook's own
+ * `idsRef` reference (mutated in place by the movers), so items always
+ * read the latest order without owning a subscription of their own. A
+ * `version` counter bumps alongside every in-place mutation: items
+ * resolve `id -> index` through a lazily built map, rebuilt once per
+ * version by the first reader — O(rows) per mover, not O(rows) per item
+ * lookup (indexOf), the quadratic whole-array renders hit hardest.
  */
-const arrayIdsRegistry = new WeakMap<Form, Map<string, string[]>>();
+type ArrayIdsEntry = {
+  ids: string[];
+  version: number;
+  indexMap?: Map<string, number>;
+  mapVersion?: number;
+};
 
-function getArrayIds(form: Form, key: string): string[] | undefined {
-  return arrayIdsRegistry.get(form)?.get(key);
+const arrayIdsRegistry = new WeakMap<Form, Map<string, ArrayIdsEntry>>();
+
+/** Register the live ids array. A same-reference re-register (every
+ * render) keeps the entry — version included — so the per-row index maps
+ * stay valid; a swapped array (replace) starts a fresh entry. */
+function registerArrayIds(form: Form, key: string, ids: string[]): void {
+  const registry =
+    arrayIdsRegistry.get(form) ?? new Map<string, ArrayIdsEntry>();
+  const entry = registry.get(key);
+  if (entry && entry.ids === ids) return;
+  registry.set(key, {ids, version: 0});
+  arrayIdsRegistry.set(form, registry);
 }
 
-function registerArrayIds(form: Form, key: string, ids: string[]): void {
-  const registry = arrayIdsRegistry.get(form) ?? new Map<string, string[]>();
-  registry.set(key, ids);
-  arrayIdsRegistry.set(form, registry);
+/** Movers mutate the ids array in place, so a version bump marks the
+ * content changed without swapping the reference; the per-row index map
+ * rebuilds lazily on the next lookup. */
+function bumpArrayIdsVersion(form: Form, key: string): void {
+  const entry = arrayIdsRegistry.get(form)?.get(key);
+  if (entry) entry.version++;
+}
+
+/** O(1) `id -> index` resolution for {@link useFieldArrayItem}: the map
+ * is built once per version and shared by every row. */
+function getArrayIndex(form: Form, key: string, id: string): number {
+  const entry = arrayIdsRegistry.get(form)?.get(key);
+  if (!entry) return -1;
+  if (entry.mapVersion !== entry.version) {
+    const indexMap = new Map<string, number>();
+    entry.ids.forEach((rowId, index) => indexMap.set(rowId, index));
+    entry.indexMap = indexMap;
+    entry.mapVersion = entry.version;
+  }
+  return entry.indexMap?.get(id) ?? -1;
 }
 
 /** Resolve a just-added row's focus target one task later: at mover time
@@ -206,7 +241,7 @@ export function useFieldArrayCore<TItem = any, K extends string = 'id'>(
     registerArrayIds(form, path.key, ids);
     return () => {
       const registry = arrayIdsRegistry.get(form);
-      if (registry?.get(path.key) === ids) registry.delete(path.key);
+      if (registry?.get(path.key)?.ids === ids) registry.delete(path.key);
     };
   }, [form, path.key]);
 
@@ -246,6 +281,7 @@ export function useFieldArrayCore<TItem = any, K extends string = 'id'>(
   const append = useStageFn(
     (value: TItem, options?: FieldArrayFocusOptions) => {
       idsRef.current.push(generateId(form));
+      bumpArrayIdsVersion(form, path.key);
       appendValueByPath(form, path, value);
       scheduleArrayRowFocus(form, path, idsRef.current.length - 1, options);
     }
@@ -254,6 +290,7 @@ export function useFieldArrayCore<TItem = any, K extends string = 'id'>(
   const prepend = useStageFn(
     (value: TItem, options?: FieldArrayFocusOptions) => {
       idsRef.current.unshift(generateId(form));
+      bumpArrayIdsVersion(form, path.key);
       prependValueByPath(form, path, value);
       scheduleArrayRowFocus(form, path, 0, options);
     }
@@ -263,6 +300,7 @@ export function useFieldArrayCore<TItem = any, K extends string = 'id'>(
     (index: number, value: TItem, options?: FieldArrayFocusOptions) => {
       if (!insertValueByPath(form, path, index, value)) return;
       idsRef.current.splice(index, 0, generateId(form));
+      bumpArrayIdsVersion(form, path.key);
       scheduleArrayRowFocus(form, path, index, options);
     }
   );
@@ -272,6 +310,7 @@ export function useFieldArrayCore<TItem = any, K extends string = 'id'>(
     // the remaining positions never shift mid-loop.
     const dropped = removeValueByPath(form, path, indices);
     for (const index of dropped) idsRef.current.splice(index, 1);
+    if (dropped.length) bumpArrayIdsVersion(form, path.key);
   });
 
   const swap = useStageFn((from: number, to: number) => {
@@ -280,12 +319,14 @@ export function useFieldArrayCore<TItem = any, K extends string = 'id'>(
       idsRef.current[to],
       idsRef.current[from]
     ];
+    bumpArrayIdsVersion(form, path.key);
   });
 
   const move = useStageFn((from: number, to: number) => {
     if (!moveValueByPath(form, path, from, to)) return;
     const [id] = idsRef.current.splice(from, 1);
     idsRef.current.splice(to, 0, id);
+    bumpArrayIdsVersion(form, path.key);
   });
 
   // replace is a full swap (length may change), so every row is conceptually
@@ -365,7 +406,7 @@ export function useFieldArrayItemCore<TValue = any>(
   // same layer every useFieldArray operation and `setValue` below write,
   // so `value` and update/append/swap/… always agree with each other.
   const computeIndex = useCallback(
-    () => getArrayIds(form, arrayPath.key)?.indexOf(id) ?? -1,
+    () => getArrayIndex(form, arrayPath.key, id),
     [form, arrayPath.key, id]
   );
   const computeValue = useCallback(

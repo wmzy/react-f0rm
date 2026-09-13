@@ -102,7 +102,7 @@ export function clearDirtyBaselines(form: Form, key?: string): void {
 /** Per-form memoization of {@link getDirtyFields}. `version` counts value
  * mutations since the cached `result` was computed; bump points increment
  * it, reads reset it, so a non-zero version means the cache is stale. */
-type DirtyFieldsCache = Cache<Record<string, boolean>>;
+type DirtyFieldsCache = Cache<Record<string, boolean>> & {dirty: boolean};
 
 export const dirtyFieldsCaches: WeakMap<Form, DirtyFieldsCache> = new WeakMap();
 
@@ -112,6 +112,22 @@ export const dirtyFieldsCaches: WeakMap<Form, DirtyFieldsCache> = new WeakMap();
  * re-renders. */
 export function bumpDirtyVersion(form: Form): void {
   bumpVersion(dirtyFieldsCaches, form);
+}
+
+/** Per-form memoization of {@link getTouchedFields}, the same
+ * version-bump/read pattern {@link valuesCaches} gives {@link getValues}:
+ * touched writes bump the counter, reads reset it, so consecutive reads
+ * hand back one stable reference between touched changes. */
+type TouchedFieldsCache = Cache<string[]>;
+
+export const touchedFieldsCaches: WeakMap<Form, TouchedFieldsCache> =
+  new WeakMap();
+
+/** Invalidate `form`'s cached {@link getTouchedFields} result — called at
+ * every point that mutates the touched Set. A no-op until the first read
+ * installed a cache entry. */
+export function bumpTouchedVersion(form: Form): void {
+  bumpVersion(touchedFieldsCaches, form);
 }
 /** Numbers only occur inside a segments path (`['a', 0]`), never as
  * standalone names, so a top-level number marks `name` as one path rather

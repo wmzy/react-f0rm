@@ -55,10 +55,8 @@ export function unregisterFieldDisabled(
 export function hasDisabledAncestor(form: Form, path: Path): boolean {
   const registry = fieldDisabledRegistry.get(form);
   if (!registry?.size) return false;
-  const segments = path.value;
-  for (let i = 1; i < segments.length; i++) {
-    const prefix = JSON.stringify(segments.slice(0, i));
-    if (registry.get(prefix)?.disabled) return true;
+  for (const ancestorKey of path.ancestors) {
+    if (registry.get(ancestorKey)?.disabled) return true;
   }
   return false;
 }

@@ -652,21 +652,17 @@ function getFormState<T extends Record<string, any>>(
   };
 }
 
-/** Field-wise equality: reference checks where the getter already memoizes
- * (dirtyFields), element-wise for the fresh array getTouchedFields builds,
- * value checks for the flags. */
+/** Field-wise equality: reference checks where the getter memoizes
+ * (dirtyFields, touchedFields, errors), value checks for the flags. */
 function isSameFormState<T extends Record<string, any>>(
   a: FormState<T>,
   b: FormState<T>
 ): boolean {
-  const sameTouched =
-    a.touchedFields.length === b.touchedFields.length &&
-    a.touchedFields.every((path, i) => path === b.touchedFields[i]);
   return (
     a.isDirty === b.isDirty &&
     a.dirtyFields === b.dirtyFields &&
     a.isTouched === b.isTouched &&
-    sameTouched &&
+    a.touchedFields === b.touchedFields &&
     a.hasErrors === b.hasErrors &&
     a.isValid === b.isValid &&
     a.errors === b.errors &&

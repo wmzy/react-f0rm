@@ -10,6 +10,7 @@ import {setTouchedByPath} from './touched';
 import {
   bumpDirtyVersion,
   bumpErrorsVersion,
+  bumpTouchedVersion,
   bumpValuesVersion,
   clearDirtyBaselines,
   getDirtyBaseline,
@@ -76,7 +77,7 @@ export function getValueByPath(
   {initialValues, parsedValues, values, deleted}: Form,
   path: Path
 ): any {
-  const {key, value: segments} = path;
+  const {key, value: segments, ancestors} = path;
   if (values.has(key)) return values.get(key);
   // Unregistered path: the tombstone blocks the initialValues fallback.
   if (deleted.has(key)) return undefined;
@@ -87,10 +88,14 @@ export function getValueByPath(
   // drops the superseded descendant keys, so the closest ancestor is the
   // newest generation. Paths the ancestor's value does not carry read
   // undefined — the baseline must not fill holes inside a replaced branch.
-  for (let i = segments.length - 1; i > 0; i--) {
-    const ancestorKey = JSON.stringify(segments.slice(0, i));
-    if (values.has(ancestorKey)) {
-      return get(values.get(ancestorKey), segments.slice(i));
+  // The ancestor keys are precomputed on the Path, so deep-path reads pay
+  // one lookup per level, no re-serialization.
+  for (let i = 0; i < ancestors.length; i++) {
+    if (values.has(ancestors[i])) {
+      return get(
+        values.get(ancestors[i]),
+        segments.slice(segments.length - 1 - i)
+      );
     }
   }
   // Same layering as getValues: parsed values (when present) are the
@@ -140,12 +145,23 @@ export function setValueByPath(
   const {emitter, values, deleted} = form;
   const next =
     typeof value === 'function' ? value(getValueByPath(form, path)) : value;
+  // Equal-write bailout: an Object.is-identical rewrite changes nothing
+  // observable (descendants were pruned when the stored value landed, and
+  // the tombstone/baseline maps hold no entry under a live key) — skip
+  // the scans, bumps and emit. Touch/validate/commit side effects stay.
+  if (values.has(path.key) && Object.is(values.get(path.key), next)) {
+    if (options?.shouldDirty === false) setDirtyBaseline(form, path, next);
+    if (options?.shouldTouch) setTouchedByPath(form, path);
+    if (options?.shouldValidate) form.validators.get(path.key)?.();
+    return;
+  }
   values.set(path.key, next);
+  noteValuesKeyLength(form, path.key);
   // The write replaces the whole subtree below it, so descendant keys in
   // the values Map belong to an older generation: without this prune they
   // would shadow the new value on exact-key reads and double-apply over it
   // in getValues' merge (a stale `a.b` would survive a fresh `a` write).
-  pruneDescendantKeys(values, path);
+  pruneDescendantKeys(form, path);
   reviveBranch(deleted, path);
   // Baselines under the replaced subtree die with it — before the emit, so
   // subscribers reading dirty state in the emission never see a stale
@@ -160,14 +176,16 @@ export function setValueByPath(
 }
 
 /** The write of {@link setValueByPath} minus the `'change'` emit: the
- * render-time `useField` `initialValue` seed. The field's first paint
- * (SSR included) must already carry the value, so the write happens during
- * render where emitting is illegal; the field announces it post-commit via
- * {@link emitChangeByPath}. */
+ * render-time `useField` `initialValue` seed (emitting while rendering is
+ * illegal; the field announces it post-commit via
+ * {@link emitChangeByPath}) and reset's bulk re-seed of kept values (the
+ * trailing payload-less `'change'` announces the new generation once
+ * instead of re-rendering subscribers per kept leaf). */
 export function seedValueByPath(form: Form, path: Path, value: any): void {
   const {values, deleted} = form;
   values.set(path.key, value);
-  pruneDescendantKeys(values, path);
+  noteValuesKeyLength(form, path.key);
+  pruneDescendantKeys(form, path);
   reviveBranch(deleted, path);
   pruneDirtyBaselines(form, path);
   bumpDirtyVersion(form);
@@ -244,8 +262,10 @@ export function removeFieldByPath(
 ): void {
   const {key, value: segments} = path;
   const {emitter, values, touched, errors, validating, deleted} = form;
-  if (!options?.keepValue && !options?.keepDirty) {
-    values.delete(key);
+  const dropping = !options?.keepValue && !options?.keepDirty;
+  const valueRemoved = dropping && values.delete(key);
+  let tombstoned = false;
+  if (dropping) {
     // A remount starts fresh rather than inheriting a baseline committed
     // by the previous incarnation.
     clearDirtyBaselines(form, key);
@@ -253,11 +273,28 @@ export function removeFieldByPath(
     // initialValues and "revive" the old initial value. A tombstone never
     // shadows live values: skip it when a live ancestor or descendant key
     // already covers the branch.
-    if (!hasLiveBranch(values, segments)) deleted.add(key);
+    if (!hasLiveBranch(values, segments) && !deleted.has(key)) {
+      deleted.add(key);
+      tombstoned = true;
+    }
   }
-  if (!options?.keepTouched) touched.delete(key);
-  if (!options?.keepError && errors.delete(key)) bumpErrorsVersion(form);
-  validating.delete(key);
+  const touchedRemoved = !options?.keepTouched && touched.delete(key);
+  if (touchedRemoved) bumpTouchedVersion(form);
+  const errorRemoved = !options?.keepError && errors.delete(key);
+  if (errorRemoved) bumpErrorsVersion(form);
+  const validatingRemoved = validating.delete(key);
+  // A removal that changed nothing (keep-flags on, path already clean)
+  // skips the invalidations and emits — the wake would re-read identical
+  // state.
+  if (
+    !valueRemoved &&
+    !tombstoned &&
+    !touchedRemoved &&
+    !errorRemoved &&
+    !validatingRemoved
+  ) {
+    return;
+  }
   bumpDirtyVersion(form);
   bumpValuesVersion(form);
   // Path-payload emits, scoped exactly like the writes above (every
@@ -275,21 +312,37 @@ type ValuesMap = Map<string, any>;
 /** Does a live value cover the branch at `segments` — at an ancestor key
  * or below it at a descendant key? */
 function hasLiveBranch(values: ValuesMap, segments: PathSegments): boolean {
-  for (let i = 1; i < segments.length; i++) {
-    if (values.has(JSON.stringify(segments.slice(0, i)))) return true;
+  const {key, ancestors} = createPath(segments);
+  for (const ancestorKey of ancestors) {
+    if (values.has(ancestorKey)) return true;
   }
-  const stem = `${JSON.stringify(segments).slice(0, -1)},`;
-  for (const key of values.keys()) {
-    if (key.startsWith(stem)) return true;
+  const stem = `${key.slice(0, -1)},`;
+  for (const k of values.keys()) {
+    if (k.startsWith(stem)) return true;
   }
   return false;
+}
+
+/** Longest values-Map key length seen on this form — a high-water mark
+ * (never lowered) so descendant pruning can skip when no stored key is
+ * longer than the written path: a descendant key always extends its
+ * ancestor's JSON form by at least `,` + a segment, so a path at (or
+ * beyond) the mark has no descendants to prune. Stale-high only costs a
+ * scan, never correctness. */
+const maxKeyLengths = new WeakMap<Form, number>();
+
+function noteValuesKeyLength(form: Form, key: string): void {
+  if ((maxKeyLengths.get(form) ?? 0) < key.length) {
+    maxKeyLengths.set(form, key.length);
+  }
 }
 
 /** Writing a value replaces the subtree below the written path, so drop
  * the values Map keys under it: they were set against an older generation
  * and would otherwise shadow the fresh value or re-apply over it. */
-function pruneDescendantKeys(values: ValuesMap, {key}: Path): void {
-  if (!values.size) return;
+function pruneDescendantKeys(form: Form, {key}: Path): void {
+  const {values} = form;
+  if (!values.size || (maxKeyLengths.get(form) ?? 0) <= key.length) return;
   const stem = `${key.slice(0, -1)},`;
   for (const k of values.keys()) {
     if (k.startsWith(stem)) values.delete(k);
@@ -435,7 +488,10 @@ export function reset(
   values.clear();
   deleted.clear();
   clearDirtyBaselines(form);
-  if (!options?.keepTouched) touched.clear();
+  if (!options?.keepTouched) {
+    touched.clear();
+    bumpTouchedVersion(form);
+  }
   validating.clear();
   if (!options?.keepIsSubmitting) form.isSubmitting = false;
   if (!options?.keepSubmitCount) form.submitCount = 0;
@@ -443,10 +499,12 @@ export function reset(
   if (!options?.keepIsSubmitSuccessful) form.isSubmitSuccessful = undefined;
   bumpDirtyVersion(form);
   bumpValuesVersion(form);
-  // Write the kept values back over the fresh baseline: plain
-  // setValueByPath, so no validation fires and nothing is marked touched.
+  // Write the kept values back over the fresh baseline: emit-free
+  // seedValueByPath, so no validation fires, nothing is marked touched,
+  // and the payload-less 'change' below announces the new generation once
+  // instead of re-rendering subscribers per kept leaf.
   for (const {segments, value} of keptValues) {
-    setValueByPath(form, createPath(segments), value);
+    seedValueByPath(form, createPath(segments), value);
   }
   emit(emitter, 'change');
   emit(emitter, 'touched');
@@ -499,6 +557,7 @@ export function resetField<
   // un-tombstone ancestor or descendant paths, whose readers must re-sync.
   emit(emitter, 'change');
   if (!options?.keepTouched && touched.delete(path.key)) {
+    bumpTouchedVersion(form);
     emit(emitter, 'touched', path);
   }
   if (!options?.keepErrors && errors.delete(path.key)) {

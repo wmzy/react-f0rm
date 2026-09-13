@@ -3,6 +3,11 @@ import createPath, {segmentsFromKey} from '../path';
 import type {Name, Path} from '../path';
 import type {AnyPath} from '../types';
 import type {Form} from '../form';
+import {
+  bumpTouchedVersion,
+  getOrCreate,
+  touchedFieldsCaches
+} from './internals';
 
 /** Set a field's touched state. */
 export function setTouched(form: Form, name: Name): void {
@@ -10,9 +15,11 @@ export function setTouched(form: Form, name: Name): void {
 }
 
 /** Set a field's touched state by path. */
-export function setTouchedByPath({emitter, touched}: Form, path: Path): void {
+export function setTouchedByPath(form: Form, path: Path): void {
+  const {emitter, touched} = form;
   if (touched.has(path.key)) return;
   touched.add(path.key);
+  bumpTouchedVersion(form);
   // Path payload lets key-scoped subscribers skip unrelated fields;
   // payload-less listeners ignore it.
   emit(emitter, 'touched', path);
@@ -31,9 +38,25 @@ export function hasTouchedByPath({touched}: Form, path: Path): boolean {
   return touched.has(path.key);
 }
 
-/** Get touched fields as user-facing dotted paths ('a.b', 'a.0.c'). */
-export function getTouchedFields({touched}: Form): string[] {
+/** Build the user-facing touched list. */
+function buildTouchedFields({touched}: Form): string[] {
   return Array.from(touched, key => segmentsFromKey(key).join('.'));
+}
+
+/** Get touched fields as user-facing dotted paths ('a.b', 'a.0.c').
+ * Memoized per form with the version-bump/read pattern, so consecutive
+ * reads hand back one stable reference until a touched write actually
+ * changes the set. */
+export function getTouchedFields(form: Form): string[] {
+  const cache = getOrCreate(touchedFieldsCaches, form, () => ({
+    version: 0,
+    result: buildTouchedFields(form)
+  }));
+  if (cache.version > 0) {
+    cache.result = buildTouchedFields(form);
+    cache.version = 0;
+  }
+  return cache.result;
 }
 
 /** Is touched — any field has been touched. */

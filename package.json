@@ -225,7 +225,7 @@
     },
     {
       "path": "dist/index.mjs",
-      "limit": "15 KB",
+      "limit": "15.3 KB",
       "gzip": true,
       "ignore": [
         "@for-fun/event-emitter"
@@ -253,7 +253,7 @@
     },
     {
       "path": "dist/server/index.mjs",
-      "limit": "7.5 KB",
+      "limit": "7.6 KB",
       "gzip": true
     },
     {

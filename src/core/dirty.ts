@@ -16,13 +16,12 @@ export function isFieldDirtyByPath(form: Form, path: Path): boolean {
   );
 }
 
-/** Is dirty — any value differs from initialValues. */
+/** Is dirty — any value differs from initialValues. Derived from the
+ * {@link getDirtyFields} memo: the same predicate, so both readers share
+ * one full walk per write generation instead of scanning twice
+ * (useFormState reads both on every event). */
 export function isDirty(form: Form): boolean {
-  for (const [key, value] of form.values) {
-    const path = segmentsFromKey(key);
-    if (getDirtyBaseline(form, key, path) !== value) return true;
-  }
-  return false;
+  return syncDirtyFields(form).dirty;
 }
 
 function forEachDirtyField(form: Form, fn: (dottedKey: string) => void): void {
@@ -51,20 +50,28 @@ function sameDirtyKeys(
   return aKeys.every(key => b[key] === true);
 }
 
-/** Get dirty fields — fields whose current value differs from
- * initialValues. Keys are user-facing dotted paths ('a.b', 'a.0.c'); the
- * same reference is returned until the dirty set actually changes. */
-export function getDirtyFields(form: Form): Record<string, boolean> {
-  const cache = getOrCreate(dirtyFieldsCaches, form, () => ({
-    version: 0,
-    result: computeDirtyFields(form)
-  }));
+/** The version-bump/read half shared by {@link isDirty} and
+ * {@link getDirtyFields}: one recompute per write generation, both the
+ * record and its emptiness flag cached. */
+function syncDirtyFields(form: Form) {
+  const cache = getOrCreate(dirtyFieldsCaches, form, () => {
+    const result = computeDirtyFields(form);
+    return {version: 0, result, dirty: Object.keys(result).length > 0};
+  });
   if (cache.version > 0) {
     const result = computeDirtyFields(form);
     // Keep the old reference when the dirty set is unchanged so subscribers
     // see identity-stable snapshots.
     if (!sameDirtyKeys(cache.result, result)) cache.result = result;
+    cache.dirty = Object.keys(result).length > 0;
     cache.version = 0;
   }
-  return cache.result;
+  return cache;
+}
+
+/** Get dirty fields — fields whose current value differs from
+ * initialValues. Keys are user-facing dotted paths ('a.b', 'a.0.c'); the
+ * same reference is returned until the dirty set actually changes. */
+export function getDirtyFields(form: Form): Record<string, boolean> {
+  return syncDirtyFields(form).result;
 }

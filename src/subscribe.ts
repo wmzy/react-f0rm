@@ -10,15 +10,6 @@ import type {Form, FormEvents} from './form';
 export type WatchScope = 'leaf' | 'branch';
 
 /**
- * Is `key` a strict descendant? Keys are JSON-stringified segment arrays,
- * so a descendant is the ancestor key minus its closing ']' plus ','; the
- * mandatory ',' keeps sibling '["tagsX"]' from matching '["tags"]'.
- */
-function isDescendant(key: string, ancestorKey: string): boolean {
-  return key.startsWith(`${ancestorKey.slice(0, -1)},`);
-}
-
-/**
  * Subscribe to `event`, invoking `cb` only when the emitted path is
  * relevant. Payload-less broadcasts always invoke (global sync). With a
  * path P: `'leaf'` fires on P == path or an ancestor (leaf reads fall back
@@ -33,15 +24,25 @@ export function onPathEvent(
   cb: () => void
 ): () => void {
   const {key} = path;
+  // The watched key's descendant stem — hoisted so the branch-scope
+  // descendant check allocates nothing per emission. Keys are
+  // JSON-stringified segment arrays, so a descendant is the ancestor key
+  // minus its closing ']' plus ','; the mandatory ',' keeps sibling
+  // '["tagsX"]' from matching '["tags"]'.
+  const stem = `${key.slice(0, -1)},`;
   return on(emitter, event, (changed?: Path) => {
-    if (
-      changed === undefined ||
-      changed.key === key ||
-      isDescendant(key, changed.key) ||
-      (scope === 'branch' && isDescendant(changed.key, key))
-    ) {
+    if (changed === undefined || changed.key === key) {
       cb();
+      return;
     }
+    // An ancestor write wakes the watched path's readers (a leaf read
+    // falls back to ancestor values) — the emitted key's stem is dynamic,
+    // so this direction still allocates one stem per emission.
+    if (key.startsWith(`${changed.key.slice(0, -1)},`)) {
+      cb();
+      return;
+    }
+    if (scope === 'branch' && changed.key.startsWith(stem)) cb();
   });
 }
 
