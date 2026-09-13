@@ -58,26 +58,7 @@ const {value, onChange, error} = useField({
 });
 ```
 
-| Rule | Value | Fails when | Default message |
-|------|-------|------------|-----------------|
-| `required` | `string \| true` | value is `''`, `undefined` or `null` (`0` and `false` count as filled) | `'This field is required'` |
-| `min` | `number` | `Number(value) < min` — values converting to `NaN` skip the rule | `` `Must be at least ${min}` `` |
-| `max` | `number` | `Number(value) > max` — `NaN` skips | `` `Must be at most ${max}` `` |
-| `minLength` | `number` | a string value is shorter — non-strings skip | `` `Must be at least ${n} characters` `` |
-| `maxLength` | `number` | a string value is longer — non-strings skip | `` `Must be at most ${n} characters` `` |
-| `pattern` | `{value: RegExp, message: string}` | `pattern.value.test(value)` is false | the given `message` |
-| `validate` | `fn \| Record<string, fn>` | the callback returns an error (string or `FieldError`) | the returned message |
-
-`validate` is react-hook-form's `register({validate})` shape: one function, or a record of named functions. Each runs after the declarative checks — and only when they passed. A returned error keeps its message; its `type` becomes the record key (`'validate'` for the single-function form).
-
-The optional top-level `messages` record overrides messages per rule type (`min`, `max`, `minLength`, `maxLength`, `pattern`) — useful for centralizing or localizing them.
-
-Semantics:
-
-- A failing `required` short-circuits the rest — an empty value reports only its `required` error, not a full panel.
-- Every other failing rule collects into one ordered `FieldError[]` (see [Multiple Errors per Field](../guides/validation.md#multiple-errors-per-field)).
-- `rules` composes with `validate`: rules run first, then `validate` (awaited when async), merging both sources' errors with rules ahead.
-- Rules ride the exact same pipeline as `validate` — `mode`, `reValidateMode`, `validateDebounce` and `meta.signal` all apply unchanged.
+The full rule table (`required` / `min` / `max` / `minLength` / `maxLength` / `pattern` / `validate`), per-rule messages, the form-level `messages` i18n table, and the semantics — a failing `required` short-circuits the rest, the other failing rules collect into one ordered `FieldError[]`, rules run before `validate` (awaited when async), and `mode`/`reValidateMode`/`validateDebounce`/`meta.signal` apply unchanged — live in the [Validation guide](../guides/validation.md#rules).
 
 HTML attributes (`required`, `type='email'`, `min`, …) keep running through the browser's `checkValidity` bubble; `rules` is the state-side alternative — failures are queryable (`getErrors`, `error`, `errors`), renderable by any UI, and carry your own messages. Prefer `rules` whenever the error text must be controlled. On bound components (`Field`/`Checkbox`/`Select`) the declarative subset also renders as native constraint attributes for a11y/`:invalid` styling — headless `useField` consumers attach them manually.
 

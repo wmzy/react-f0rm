@@ -103,7 +103,7 @@ Errors are stored as `FieldError` objects — `{type: string, message: string}` 
 
 | Function | Returns | Description |
 |----------|---------|-------------|
-| `isDirty(form)` | `boolean` | Any value differs from `initialValues` |
+| `isDirty(form)` | `boolean` | Any live value differs from its effective baseline (`initialValues` by default; committed `shouldDirty: false` baselines included) |
 | `getDirtyFields(form)` | `Record<string, boolean>` | Each dirty field's user-facing dotted path (`'a.b'`, `'a.0.c'`) mapped to `true` |
 | `setTouched(form, name)` | | Mark a field touched |
 | `hasTouched(form, name)` | `boolean` | Has the field been touched |
@@ -133,7 +133,7 @@ The third argument opts into keeping slices of state through the reset. Every fl
 
 | Option | Type | Description |
 |--------|------|-------------|
-| `keepDirtyValues` | `boolean` | Keep the current values of fields that are dirty — differ from the pre-reset `initialValues` (same rule as `getDirtyFields`); clean fields fall back to the new baseline |
+| `keepDirtyValues` | `boolean` | Keep the current values of fields that are dirty — differ from their effective baseline (the same rule `getDirtyFields` applies); clean fields fall back to the new baseline |
 | `keepValues` | `boolean` | Keep every field's current live value instead of returning to the baseline — a superset of `keepDirtyValues` (clean fields included); dirtiness is recomputed against the post-reset baseline |
 | `keepDefaultValues` | `boolean` | Ignore a newly provided `initialValues` argument and keep the current baseline |
 | `keepTouched` | `boolean` | Keep the touched set instead of clearing it |
@@ -180,7 +180,7 @@ The read-side sibling of the resetters: `getFieldState(form, name)` returns one 
 | `value` | `any` | The layered value (`getValue`) |
 | `error` | `FieldError \| undefined` | The first error (`getError`) |
 | `errors` | `FieldError[]` | Every error (`getFieldErrors`), insertion order |
-| `isDirty` | `boolean` | A live value exists and differs from `initialValues` — the same rule `getDirtyFields` applies; parsing never counts |
+| `isDirty` | `boolean` | A live value exists and differs from the field's effective baseline (committed `shouldDirty: false` baselines included) — the same rule `getDirtyFields` applies; parsing never counts |
 | `isTouched` | `boolean` | The field's touched flag |
 | `isValidating` | `boolean` | A validator (or a pending debounce window) is in flight |
 
@@ -214,3 +214,5 @@ Rides the same `'focusError'` event channel a failed `handleSubmit` uses to focu
 - `useIsSubmitting(form)` — reactive submitting state
 - `useCanSubmit(form)` — reactive `!isSubmitting && !hasErrors`: the one flag a submit button's `disabled` prop wants
 - `useSubmitCount(form)` — reactive submit count
+
+The rest of the hook catalog — `useWatch`/`useStore`/`useValues`/`useTransform`/`useFieldArrayItem`, the error views (`useErrors`/`useErrorsTree`/`useFormError`/`useFormErrors`), and the remaining state flags (`useIsValid`, `useIsValidating`, `useIsLoading`, `useIsSubmitSuccessful`, `useFormState`) — lives in the [Hooks Reference](../guides/hooks-reference.md).

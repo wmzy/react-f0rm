@@ -320,7 +320,7 @@ import {subscribe, getValue, setValue} from 'react-f0rm';
 const unsubscribe = subscribe(form, {
   name: 'province',
   event: 'change',       // any SubscribeEvent — see the subscribe API reference
-  scope: 'branch',       // wake on any tags.* descendant write; 'leaf' = exact key only
+  scope: 'branch',       // descendant writes wake too; 'leaf' = exact key only
   callback: () => {
     if (getValue(form, 'city')) setValue(form, 'city', '');
   },
