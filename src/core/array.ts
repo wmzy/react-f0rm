@@ -2,7 +2,8 @@ import createPath from '../path';
 import type {Path} from '../path';
 import type {Form} from '../form';
 import type {ArrayItemOf, AnyPath} from '../types';
-import {getValueByPath, setValueByPath} from './values';
+import {getValues, setValueByPath} from './values';
+import {get} from '../util';
 
 /** Framework-free array operations: the headless counterparts of
  * `useFieldArray`'s movers. Every operation reads the array at `path` and
@@ -10,9 +11,13 @@ import {getValueByPath, setValueByPath} from './values';
  * write. Guarded operations no-op on out-of-range indices and report the
  * outcome; a missing/non-array value reads as an empty array. */
 
-/** Read the array at `path`, tolerating a missing or non-array branch. */
+/** Read the array at `path`, tolerating a missing or non-array branch.
+ * Reads the merged view `getValues` exposes — not the live-key
+ * `getValueByPath` snapshot — so leaf edits written since the last
+ * whole-array write (a typed row, a seeded descendant) survive the next
+ * mover instead of being superseded by the replaced generation. */
 function readArray(form: Form, path: Path): any[] {
-  const value = getValueByPath(form, path);
+  const value = get(getValues(form), path.value);
   return Array.isArray(value) ? value : [];
 }
 

@@ -50,36 +50,30 @@ Submit the empty form: `ErrorSummary` lists both rule errors and links each to i
 
 ## Dynamic and conditional fields
 
-`register` needs no hooks, so it works in loops and conditionally-rendered sections that hooks cannot enter. The ref attach seeds the element's `defaultValue`/`checked` into the store and wires the `'focusError'` channel; detach tombstones the path unless `shouldUnregister: false`:
+`register` needs no hook per input, so it binds elements a hook cannot live in — loops, conditionally-rendered sections, non-React adapters. The list itself rides `useFieldArray` for row identity and whole-branch add/remove writes; every input stays a bare spread. The ref attach seeds the element's `defaultValue`/`checked` into the store and wires the `'focusError'` channel; detach tombstones the path unless `shouldUnregister: false`:
 
 ```tsx
-import { Form, removeField, setValue, useValue, createForm } from 'react-f0rm';
+import { Form, useFieldArray, createForm } from 'react-f0rm';
 
 const form = createForm({
   initialValues: { emails: ['a@example.com'] }
 });
 
 function DynamicEmails() {
-  const emails = useValue(form, 'emails'); // live read, separate component
+  const { fields, append, remove } = useFieldArray({ name: 'emails', form });
   return (
     <div>
-      {(emails ?? []).map((email, index) => (
-        <div key={index}>
+      {fields.map(field => (
+        <div key={field.id}>
           <input
-            {...form.register(`emails[${index}]`, { rules: { required: true } })}
+            {...form.register(`emails[${field.index}]`, { rules: { required: true } })}
           />
-          <button
-            type='button'
-            onClick={() => removeField(form, `emails[${index}]`)}
-          >
+          <button type='button' onClick={() => remove(field.index)}>
             Remove
           </button>
         </div>
       ))}
-      <button
-        type='button'
-        onClick={() => setValue(form, `emails[${(emails ?? []).length}]`, '')}
-      >
+      <button type='button' onClick={() => append('')}>
         Add email
       </button>
     </div>
@@ -98,7 +92,8 @@ export default function EmailsForm() {
 
 What each piece demonstrates:
 
-- **No re-render on the bound element** — the spread props bind DOM directly; readers (`useError`/`useValue`) are the components that subscribe, so a keystroke re-renders the error span, not the input.
+- **Every input stays hook-free** — each row is still a bare `{...form.register(...)}` spread with zero subscriptions; `useFieldArray` owns the list (stable row ids, add/remove as whole-branch writes) so no input ever re-renders.
+- **Key rows by the stable `field.id`, never the index** — an uncontrolled input owns its DOM value outside React's control, so index keys would leave shifted rows displaying their previous occupant's text after a removal. Stable ids keep each row's element married to its store path (the same recipe react-hook-form's own `useFieldArray` examples use).
 - **Rules ride the pipeline** — `rules`/`mode`/`valueAsNumber`/`valueAsDate`/`eventToValue` behave exactly as on `<Field>`; extraction auto-detects file and checkbox inputs.
 - **A11y stays wired** — errored bindings set `aria-invalid`/`aria-describedby`, and `ErrorSummary` completes the `role='alert'` chain with focus links (`shouldFocusError={false}` lets the box win the failed-submit focus).
 

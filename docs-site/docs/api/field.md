@@ -4,7 +4,7 @@ sidebar_position: 2
 
 # Field Component
 
-A controlled input component with built-in validation support and error accessibility.
+The bound input component with built-in validation support and error accessibility — `Checkbox`, `Select` and the headless `FormField` render-prop are its siblings, see [Sibling Components](#sibling-components).
 
 ## Props
 
@@ -54,6 +54,52 @@ The component rendered via `as` receives:
 - `value` — the current field value
 - `onChange` — call to update the value
 - All forwarded props
+
+## Sibling Components
+
+`Checkbox`, `Select` and `FormField` are the same `useField` binding with a fixed element and a value-shape rule. They share `Field`'s options table, error wiring (`aria-invalid`, `aria-describedby` → `fieldErrorId(name)`) and typing contract — only the stored value shape differs. They render no error element themselves; render messages with `fieldErrorId(name)` like any custom component.
+
+### Checkbox
+
+Stores a **boolean** — `checked={!!value}` in, `e.target.checked` out (an unchecked box writes `false`):
+
+```tsx
+<Checkbox name='subscribe' />
+// getValues(form).subscribe === true | false
+```
+
+### Select
+
+Stores a **string**; `multiple` stores the selected options' values as a **string array**. The `<option>` children supply the options:
+
+```tsx
+<Select name='plan'>
+  <option value='free'>Free</option>
+  <option value='pro'>Pro</option>
+</Select>
+
+<Select name='tags' multiple>
+  <option value='news'>News</option>
+  <option value='tips'>Tips</option>
+</Select>
+```
+
+### FormField
+
+The render-prop sibling of `useField` for class components and callback consumers — the child receives the full `UseFieldResult` (the same contract as the hook's return):
+
+```tsx
+<FormField name='email'>
+  {({value, onChange, error}) => (
+    <>
+      <input value={value ?? ''} onChange={e => onChange(e.target.value)} />
+      {error && <span role='alert' id={fieldErrorId('email')}>{error}</span>}
+    </>
+  )}
+</FormField>
+```
+
+Resolves the form from context or the `form` option, like every bound component.
 
 ## Error Rendering & Accessibility
 

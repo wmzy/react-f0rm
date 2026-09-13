@@ -42,7 +42,7 @@ function Items() {
 remove([3, 1]); // rows 1 and 3 drop in one write; row ids stay aligned with values
 ```
 
-Out-of-range `insert`/`remove`/`swap`/`move` calls are silent no-ops — values, row ids and render count all untouched. `useFieldArray<Item>({name})` types every mover's value argument against the array's element type:
+Out-of-range `insert`/`remove`/`swap`/`move` calls are silent no-ops — values, row ids and render count all untouched. Every mover reads the array from the **merged values tree** — the same view `getValues()` returns — so row edits made since the last mover (typed fields, seeded descendants) are folded into the next write instead of reverting. `update`/`replace` still supersede the rows their writes cover. `useFieldArray<Item>({name})` types every mover's value argument against the array's element type:
 
 ```tsx
 const {append, update} = useFieldArray<{qty: number}>({name: 'items'});

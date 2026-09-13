@@ -5,7 +5,7 @@
 // snippets behave as written. These recipes moved out of README.md when it
 // was slimmed into a hub; the tests keep pinning the behavior.
 import {describe, it, expect, vi} from 'vitest';
-import {render, screen, fireEvent, act} from '@testing-library/react';
+import {render, screen, fireEvent, act, within} from '@testing-library/react';
 import React from 'react';
 import {
   createFormContext,
@@ -15,9 +15,10 @@ import {
   useForm,
   useCanSubmit,
   useField,
+  useFieldArray,
   handleSubmit
 } from '../src/index';
-import createForm, {setServerErrors} from '../src/form';
+import createForm, {setServerErrors, getValue, getValues} from '../src/form';
 import {validateValues} from '../src/server';
 import {Field, fieldErrorId} from '../src/components/Field';
 import {useError} from '../src/hooks/form';
@@ -601,5 +602,58 @@ describe('doc example: testing guide trigger + getError pattern', () => {
     expect(await trigger(form, 'email')).toBe(true);
     expect(getError(form, 'email')).toBeUndefined();
     expect(screen.queryByRole('alert')).toBeNull();
+  });
+});
+
+// ---- examples/register-binding.md "Dynamic and conditional fields" snippet ------------------
+
+function DynamicEmails({form}: {form: ReturnType<typeof createForm>}) {
+  const {fields, append, remove} = useFieldArray({name: 'emails', form});
+  return (
+    <div>
+      {fields.map(field => (
+        <div key={field.id} data-testid={`row-${field.index}`}>
+          <input
+            {...form.register(`emails[${field.index}]`, {
+              rules: {required: true}
+            })}
+          />
+          <button type="button" onClick={() => remove(field.index)}>
+            Remove
+          </button>
+        </div>
+      ))}
+      <button type="button" onClick={() => append('')}>
+        Add email
+      </button>
+    </div>
+  );
+}
+
+describe('doc example: register-binding dynamic list (register + useFieldArray)', () => {
+  it("append writes the branch the list follows, removal keeps the survivor's DOM text", async () => {
+    const form = createForm({initialValues: {emails: ['a@example.com']}});
+    render(<DynamicEmails form={form} />);
+
+    await act(async () => {
+      fireEvent.click(screen.getByText('Add email'));
+    });
+    const rows = screen.getAllByTestId(/^row-/);
+    expect(rows).toHaveLength(2);
+
+    fireEvent.change(rows[1].querySelector('input')!, {
+      target: {value: 'b@example.com'}
+    });
+    expect(getValue(form, 'emails[1]')).toBe('b@example.com');
+
+    // Remove the FIRST row: the survivor is keyed by its stable id, so the
+    // reused element keeps its DOM text (an index key would recycle the
+    // removed row's element and show the stale value).
+    await act(async () => {
+      fireEvent.click(within(rows[0]).getByText('Remove'));
+    });
+    const survivor = screen.getByTestId(/^row-/).querySelector('input')!;
+    expect(survivor.value).toBe('b@example.com');
+    expect(getValues(form)).toEqual({emails: ['b@example.com']});
   });
 });
