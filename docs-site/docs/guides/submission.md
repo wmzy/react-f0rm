@@ -79,12 +79,13 @@ setFocus(form, 'user.name', {shouldSelect: true});  // focus and select its text
 ## Submission State
 
 ```tsx
-import {useFormContext, useCanSubmit, useIsValidating, useIsSubmitSuccessful} from 'react-f0rm';
+import {useFormContext, useCanSubmit, useIsValidating, useIsSubmitting} from 'react-f0rm';
 
 function SubmitButton() {
   const form = useFormContext();
   const canSubmit = useCanSubmit(form);       // !isSubmitting && !hasErrors
   const isValidating = useIsValidating(form); // any async round in flight
+  const isSubmitting = useIsSubmitting(form); // the in-flight submit flag
 
   return (
     <button type='submit' disabled={!canSubmit || isValidating}>
