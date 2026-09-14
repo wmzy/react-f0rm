@@ -31,7 +31,7 @@ function CustomInput({ name }) {
 | `rules` | `FieldRules` | Declarative constraints (`required` / `min` / `max` / `minLength` / `maxLength` / `pattern` / `validate`) compiled into a validator that runs before `validate` — see [Rules](#rules) |
 | `validateDebounce` | `number` | Milliseconds to debounce this field's validation kicks (default `0` — validate immediately); while the timer is pending the field counts as validating, so `trigger`/submit wait out the window. Only the last kick inside the window runs |
 | `validateDeps` | `FieldPath<T>[]` | Fields whose **user changes re-run this field's validator** — the per-field shape of the form-level `validateDeps` (cross-field rules reported as field errors, queryable via `getError`/`renderError`). User changes only; a passing re-run clears the error, `validateDebounce` applies, and listing the field's own path is a no-op — see [Field-to-field Linkage](../guides/validation.md#field-to-field-linkage-validatedeps-on-usefield) |
-| `mode` | `ValidationMode` | Per-field validation timing override — this field validates on its own schedule instead of the form-level `createForm({mode})` (e.g. one `'onBlur'` field on an `'onSubmit'` form). `reValidateMode` stays form-level: once any field has an error, re-validation follows the form's flag for every field — see [Validation Timing](../guides/validation.md#validation-timing) |
+| `mode` | `ValidationMode` | Per-field validation timing override — this field validates on its own schedule instead of the form-level `createForm({mode})` (e.g. one `'onBlur'` field on an `'onSubmit'` form). `reValidateMode` stays form-level (one flag, no per-field value): a change to an **errored** field re-validates it on the form's `reValidateMode` cadence — error-free fields stay gated by `mode` alone — see [Validation Timing](../guides/validation.md#validation-timing) |
 | `asyncAlways` | `boolean` | Run this field's debounced validator even when its `required` gate failed — the gate's errors land immediately, the validator's own result lands alongside them per-source. Falls back to the form-level `createForm({asyncAlways})` flag; `false` opts a field out of an asyncAlways form — see [asyncAlways](../guides/validation.md#asyncalways) |
 | `validateOnMount` | `boolean` | Validate this field once on mount instead of waiting for the first submit/change — overrides the form-level `createForm({validateOnMount})` flag in either direction. Deferred behind an async `initialValues` source; validator-less fields never kick (a pre-mounted server error survives) |
 | `delayError` | `number` | Milliseconds to hold a **newly appearing** error back from the render — render layer only, the form's error state stays immediate; only the none → some transition waits, an error cleared inside the window never shows — see [Delaying Error Display](../guides/validation.md#delaying-error-display) |
@@ -45,22 +45,7 @@ function CustomInput({ name }) {
 
 ## Rules
 
-For declarative constraints, pass `rules` instead of hand-writing a `validate` function. Rule failures land in the form's error state as `FieldError`s (`type` is the rule name) carrying your message, so any design system can render them uniformly instead of the browser's validity bubble:
-
-```tsx
-const {value, onChange, error} = useField({
-  name: 'age',
-  rules: {
-    required: 'Age is required',
-    min: 18,
-    messages: {min: 'Must be an adult'}
-  }
-});
-```
-
-The full rule table (`required` / `min` / `max` / `minLength` / `maxLength` / `pattern` / `validate`), per-rule messages, the form-level `messages` i18n table, and the semantics — a failing `required` short-circuits the rest, the other failing rules collect into one ordered `FieldError[]`, rules run before `validate` (awaited when async), and `mode`/`reValidateMode`/`validateDebounce`/`meta.signal` apply unchanged — live in the [Validation guide](../guides/validation.md#rules).
-
-HTML attributes (`required`, `type='email'`, `min`, …) keep running through the browser's `checkValidity` bubble; `rules` is the state-side alternative — failures are queryable (`getErrors`, `error`, `errors`), renderable by any UI, and carry your own messages. Prefer `rules` whenever the error text must be controlled. On bound components (`Field`/`Checkbox`/`Select`) the declarative subset also renders as native constraint attributes for a11y/`:invalid` styling — headless `useField` consumers attach them manually.
+For declarative constraints, pass `rules` instead of hand-writing a `validate` function. Rule failures land in the form's error state as `FieldError`s (`type` is the rule name) carrying your message — the full rule table (`required` / `min` / `max` / `minLength` / `maxLength` / `pattern` / `validate`), per-rule messages, the form-level `messages` i18n table, and the semantics (a failing `required` short-circuits the rest; the other failing rules collect into one ordered `FieldError[]`; rules run before `validate`; `mode`/`reValidateMode`/`validateDebounce`/`meta.signal` apply unchanged; how the derived native constraint attributes interact with the submit gate) live in the [Validation guide](../guides/validation.md#rules).
 
 ## Returns
 

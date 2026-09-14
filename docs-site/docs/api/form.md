@@ -15,7 +15,7 @@ The root component that provides form context.
 | `context` | `React.Context<Form<any> \| null>` | Provide into an isolated context from [`createFormContext()`](./create-form-context.md) instead of the module-level one — `<Form context={ProfileForm.context}>` keeps the component's full submit machinery while the factory's bound hooks (`ProfileForm.useField`, `ProfileForm.useFormContext`, …) resolve this form from their private context. The module-level `useFormContext()` / `useField` do not see it; that is the point of the isolation. Omitted, the form lands in the module-level context as before |
 | `onSubmit` | `(values: T, e: FormEvent) => void` | Called after validation passes, before `onValidSubmit` |
 | `onValidSubmit` | `(values: T, e: FormEvent) => void` | Called after `onSubmit` when validation passes |
-| `onInvalidSubmit` | `(errors: {path: string; type: string; message: string}[], values: T) => void` | Called when validation fails; `errors` is an array in insertion order — `path` is the dotted field path (`'a.b'`, `'list.0'`), `type` the error kind (`'custom'` for plain string errors), `message` the display text |
+| `onInvalidSubmit` | `(errors: {path: string; type: string; message: string}[], values: T) => void` | Called when validation fails; `errors` is an array in insertion order — `path` is the dotted field path (`'a.b'`, `'list.0'`), `type` the error kind (`'custom'` for plain string errors, the rule name for `rules` failures, `'standard'`/`'server'` for schema/server verdicts, `'native'` when the native gate stopped the attempt — browser-localized message), `message` the display text |
 | `action` | `string \| ((formData: FormData) => void \| Promise<void \| ActionErrorResult>)` | Server Action target: after validation passes, the schema-coerced values become `FormData` and dispatch here; the function's return may carry `{errors: {field: msg}}` — landed as per-field `type: 'server'` errors, submit counts unsuccessful. A **URL string** instead renders the native `action` attribute for progressive enhancement (no-JS posts raw `FormData`, JS runs the validated pipeline) |
 | `values` | `T` | Controlled external values: a genuinely changed object re-syncs via `setInitialValues` (uncommitted edits discarded, touched/errors kept); structurally equal content never re-syncs, so inline literals per render don't clobber typing |
 | `shouldUnregister` | `boolean` | Form-level default for a bound field's unmount behavior: `true` tombstones (drop the value from `getValues()`), `false` keeps it (RHF semantics) — a field's own option overrides |
@@ -44,7 +44,10 @@ With `shouldUseNativeValidation={false}` (or `createForm({shouldUseNativeValidat
   initialValues={{ name: '' }}
   onValidSubmit={(values) => saveUser(values)}
   onInvalidSubmit={(errors) => {
-    // errors: [{path: 'name', type: 'custom', message: 'Required'}]
+    // Bare `required` fails the native gate first — no store error is
+    // written: [{path: 'name', type: 'native', message: '<browser-localized>'}].
+    // For your own messages, use `rules`/`validate` (the store verdict
+    // lands with the gate off, or from mode-driven change/blur kicks).
     showError(errors);
   }}
 >

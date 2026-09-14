@@ -176,7 +176,7 @@ Short version: **pick react-f0rm** for controlled components with true per-field
 ## Development
 
 ```bash
-npm test              # 967 tests, vmThreads pool (~3s)
+npm test              # 969 tests, vmThreads pool (~3s)
 npm run test:watch    # watch mode
 npm run coverage      # coverage report (95/90/95/95 thresholds enforced)
 npx vitest bench --run test/bench/  # benchmarks

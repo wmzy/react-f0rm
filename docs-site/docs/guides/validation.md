@@ -96,6 +96,8 @@ Rules render as **native constraint attributes** too: the declarative subset (`r
 
 Native constraints vs `rules`: HTML attributes keep running through the browser's `checkValidity`, whose bubble remains the pre-submit fallback. `rules` is the state-side alternative — failures are queryable (`getErrors`, `error`, `errors`), renderable by any UI, and carry your own messages — with the native attributes layered on top for a11y and styling. Prefer `rules` whenever the error text must be controlled.
 
+One interplay to know on submit: the derived attributes make the native gate fire **first**, so on a submit-gated form (`mode: 'onSubmit'`) an empty `rules={{required: true}}` field surfaces the browser bubble and never writes its store error from that attempt — `renderError` stays empty and `onInvalidSubmit` receives `type: 'native'`. The store verdict (and the inline message) lands from mode-driven change/blur kicks, or from submit when `shouldUseNativeValidation={false}` moves the verdict off the gate — the derived attributes stay on the element either way.
+
 ## Form-level Validation
 
 Pass a `validate` function to `createForm`/`useForm` — the headless creators. `<Form>` takes no validator props; it consumes the instance through `form`. The result may be **nested** — nested objects are flattened onto field paths, so `{user: {name: 'Required'}}` sets the error on `'user.name'`. Array values contribute their first non-empty string (zod `flatten()` formErrors style). Falsy leaves are skipped:
@@ -339,7 +341,7 @@ setError(form, 'password', [
 useForm({ mode: 'onBlur' });
 ```
 
-`reValidateMode` supplements `mode` in any mode, but only takes effect once a field already has an error (default: `'onChange'`): `'onChange'` re-validates on every change, `'onBlur'` when the field loses focus, `'onSubmit'` only on submit (no live re-validation).
+`reValidateMode` supplements `mode` in any mode, but only takes effect while **the changed field** already has an error (default: `'onChange'`): `'onChange'` re-validates on every change, `'onBlur'` when the field loses focus, `'onSubmit'` only on submit (no live re-validation).
 
 ```tsx
 useForm({ mode: 'onSubmit', reValidateMode: 'onChange' });
