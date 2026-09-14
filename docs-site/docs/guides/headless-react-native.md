@@ -8,7 +8,7 @@ Every state capability ships headless: `useField`, `handleSubmit`, `useFieldArra
 
 ## The Headless Contract
 
-`useField({name})` returns `{value, onChange, onBlur, error, errorObject, errors, isDirty, validating, disabled, name, form, focusRef}`:
+`useField({name})` returns `{value, onChange, onBlur, error, errorObject, errors, isDirty, validating, disabled, name, form, focusRef}` — plus `inputProps`, the one member that is not DOM-free: a ready-to-spread DOM binding (`name`, `value`/`defaultValue`, event-extracting `onChange`, `onBlur`, the ref, and the `aria-invalid`/`aria-describedby` wiring). Headless surfaces use the enumerated members and leave `inputProps` untouched; DOM call sites can spread it instead of hand-wiring (see [useField](../api/use-field.md)):
 
 ```tsx
 import {useField} from 'react-f0rm';

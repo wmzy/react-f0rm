@@ -26,7 +26,7 @@ const unsubscribe = subscribe(form, {
 |--------|------|---------|-------------|
 | `name` | field path, or an array of them | omitted — every emission of `event` fires `callback`, payload-less broadcasts (reset, `setInitialValues`, …) included | Path (or list of paths) to watch |
 | `event` | `'change' \| 'errors' \| 'touched' \| 'validating' \| 'submitting' \| 'submitCount' \| 'submitSuccessful' \| 'disabled' \| 'status' \| 'loading'` | `'change'` | The event to watch |
-| `scope` | `'leaf' \| 'branch'` | `'branch'` | Which writes around `name` are relevant — only meaningful for `'change'` |
+| `scope` | `'leaf' \| 'branch'` | `'branch'` | Which writes around `name` are relevant — meaningful for the path-carrying events (`'change'`, `'validating'`, and a `'disabled'` emission that names a path); exact-key events and payload-less broadcasts ignore it |
 | `callback` | `() => void` | required | Fired with no arguments after each matching emission; read fresh state through the `get*` readers inside it |
 
 Returns an unsubscribe function. An array of names creates one subscription per path, and the returned function unsubscribes them all.

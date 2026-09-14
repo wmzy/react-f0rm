@@ -9,7 +9,9 @@ and the definition of done for a PR.
 pnpm install
 ```
 
-Node 24, pnpm 11 (the repo pins it via `packageManager`).
+pnpm 11 (pinned via `packageManager`) and Node ≥22.12 — vitest 5's
+engine floor, the same major the bench snapshots are recorded on. CI pins
+Node 24 (`.github/workflows/ci.yml`).
 
 ## Commands
 
