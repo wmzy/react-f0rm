@@ -1,11 +1,12 @@
 // Doc-example verification: the exact compositions documented across
 // docs-site/docs (guides/hooks-reference.md, guides/validation.md,
 // guides/submission.md, guides/headless-react-native.md,
-// guides/react19-server-actions.md, api/create-form-context.md,
-// examples/basic.md, examples/dynamic.md, examples/register-binding.md) —
-// proving the snippets behave as written. These recipes moved out of
-// README.md when it was slimmed into a hub; the tests keep pinning the
-// behavior.
+// guides/react19-server-actions.md, guides/ui-integration.md,
+// guides/testing.md, api/create-form-context.md, examples/basic.md,
+// examples/dynamic.md, examples/register-binding.md,
+// examples/real-world-form.md) — proving the snippets behave as
+// written. These recipes moved out of README.md when it was slimmed
+// into a hub; the tests keep pinning the behavior.
 import {describe, it, expect, vi} from 'vitest';
 import {
   render,
@@ -27,7 +28,12 @@ import {
   useFieldArray,
   handleSubmit
 } from '../src/index';
-import createForm, {setServerErrors, getValue, getValues} from '../src/form';
+import createForm, {
+  setServerErrors,
+  getValue,
+  getValues,
+  hasTouched
+} from '../src/form';
 import {validateValues} from '../src/server';
 import {Field, fieldErrorId} from '../src/components/Field';
 import Form from '../src/components/Form';
@@ -797,5 +803,123 @@ describe('doc example: dynamic fields (useFieldArray + Field rows)', () => {
         expect.anything()
       )
     );
+  });
+});
+
+// ---- examples/real-world-form.md "schema + validateDeps submit-then-fix" recipe ------------------
+
+// Hand-rolled Standard Schema standing in for the example's zod schema
+// (the repo installs no schema library): per-field issues plus the
+// `.refine` cross-field issue on ['confirm'] — the example's shape.
+function mockSignupSchema() {
+  return {
+    '~standard': {
+      version: 1,
+      vendor: 'mock',
+      validate: values => {
+        const issues = [];
+        if (!values.email.includes('@')) {
+          issues.push({message: 'Invalid email', path: ['email']});
+        }
+        if (values.password.length < 8) {
+          issues.push({message: 'At least 8 characters', path: ['password']});
+        }
+        if (values.password !== values.confirm) {
+          issues.push({message: 'Passwords do not match', path: ['confirm']});
+        }
+        return Promise.resolve(issues.length ? {issues} : {value: values});
+      }
+    }
+  };
+}
+
+function SignupWizard({form, onValidSubmit}) {
+  return (
+    <Form form={form} onValidSubmit={onValidSubmit}>
+      <label htmlFor="email">Email</label>
+      <Field id="email" name="email" rules={{required: true}} />
+      <label htmlFor="password">Password</label>
+      <Field id="password" name="password" rules={{minLength: 8}} />
+      <label htmlFor="confirm">Confirm password</label>
+      <Field id="confirm" name="confirm" />
+      <button type="submit">Create account</button>
+    </Form>
+  );
+}
+
+describe('doc example: real-world schema + validateDeps submit-then-fix', () => {
+  it('the cross-field issue lands on confirm and a matching dep edit clears it', async () => {
+    const onValidSubmit = vi.fn();
+    const form = createForm({
+      initialValues: {email: '', password: '', confirm: ''},
+      validate: mockSignupSchema(),
+      validateDeps: ['password', 'confirm']
+    });
+    render(<SignupWizard form={form} onValidSubmit={onValidSubmit} />);
+
+    fireEvent.change(screen.getByLabelText('Email'), {
+      target: {value: 'ada@lovelace.dev'}
+    });
+    fireEvent.change(screen.getByLabelText('Password'), {
+      target: {value: 'password123'}
+    });
+    fireEvent.change(screen.getByLabelText('Confirm password'), {
+      target: {value: 'different'}
+    });
+
+    await act(async () => {
+      fireEvent.submit(document.querySelector('form')!);
+    });
+    await waitFor(() =>
+      expect(getError(form, 'confirm')).toEqual({
+        type: 'standard',
+        message: 'Passwords do not match'
+      })
+    );
+    expect(onValidSubmit).not.toHaveBeenCalled();
+
+    // Editing a listed dep re-runs the form-level validate: a now-matching
+    // password clears the round's error without another submit.
+    fireEvent.change(screen.getByLabelText('Password'), {
+      target: {value: 'different'}
+    });
+    await waitFor(() => expect(getError(form, 'confirm')).toBeUndefined());
+
+    await act(async () => {
+      fireEvent.submit(document.querySelector('form')!);
+    });
+    await waitFor(() =>
+      expect(onValidSubmit).toHaveBeenCalledWith(
+        {
+          email: 'ada@lovelace.dev',
+          password: 'different',
+          confirm: 'different'
+        },
+        expect.anything()
+      )
+    );
+  });
+
+  it('trigger(shouldTouch) marks the wizard step scope touched', async () => {
+    const form = createForm({
+      initialValues: {email: '', password: '', confirm: ''},
+      validate: mockSignupSchema(),
+      validateDeps: ['password', 'confirm']
+    });
+    render(<SignupWizard form={form} onValidSubmit={vi.fn()} />);
+
+    // The example's Next button: the empty step's required/minLength rules
+    // fail the trigger round, and shouldTouch still marks every path in
+    // the triggered scope.
+    await act(async () => {
+      expect(
+        await trigger(form, ['email', 'password', 'confirm'], {
+          shouldTouch: true
+        })
+      ).toBe(false);
+    });
+    expect(hasTouched(form, 'email')).toBe(true);
+    expect(hasTouched(form, 'password')).toBe(true);
+    expect(hasTouched(form, 'confirm')).toBe(true);
   });
 });
