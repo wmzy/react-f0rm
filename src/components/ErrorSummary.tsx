@@ -32,20 +32,27 @@ export default function ErrorSummary<T extends Record<string, any> = any>({
   if (!form) throw new Error('no form provided');
   const containerRef = React.useRef<HTMLDivElement | null>(null);
   const wasSubmittingRef = React.useRef(false);
+  const pendingFocusRef = React.useRef(false);
   const headingId = React.useId();
   const errors = useErrors(form);
   // Focus the box on the failed-submit transition (isSubmitting
   // true→false with errors) — the same dual-event subscription useCanSubmit
   // folds its boolean from. The snapshot is inert (a constant never
-  // triggers a re-render); the transition detection is a DOM focus in the
-  // event callback, never setState.
+  // triggers a re-render); the transition detection never setState — it
+  // focuses in the callback when the box is mounted, else arms the effect
+  // below.
   const subscribeFactory = React.useCallback(
     (invalidate: () => void) => {
       const check = () => {
         const wasSubmitting = wasSubmittingRef.current;
         wasSubmittingRef.current = form.isSubmitting;
         if (wasSubmitting && !form.isSubmitting && hasErrors(form)) {
-          containerRef.current?.focus();
+          // Errors landing mid-flight invalidate the render that mounts
+          // the box, and React 18 commits it only in a later microtask —
+          // the ref is still null here, so the focus waits for the effect.
+          const box = containerRef.current;
+          if (box) box.focus();
+          else pendingFocusRef.current = true;
         }
         invalidate();
       };
@@ -59,6 +66,12 @@ export default function ErrorSummary<T extends Record<string, any> = any>({
     [form]
   );
   useWatchCore(subscribeFactory, () => null);
+
+  React.useEffect(() => {
+    if (!pendingFocusRef.current) return;
+    pendingFocusRef.current = false;
+    containerRef.current?.focus();
+  }, [errors]);
 
   const entries = Object.entries(errors) as [string, FieldError[]][];
   if (entries.length === 0) return null;

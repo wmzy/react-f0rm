@@ -30,7 +30,9 @@ jobs:
   # The peer range is react >=18 but the devDeps pin React 19 — this job
   # makes the React 18 half of that claim continuously verified instead
   # of aspirational. `pnpm add` mutates package.json in the ephemeral
-  # runner only; nothing is committed.
+  # runner only; nothing is committed. `-w` is mandatory: the repo root
+  # is a workspace root (pnpm-workspace.yaml lists `.`), so pnpm refuses
+  # a root add without it (ERR_PNPM_ADDING_TO_ROOT).
   test-react18:
     runs-on: ubuntu-latest
     steps:
@@ -44,7 +46,7 @@ jobs:
           cache: pnpm
 
       - run: pnpm install --frozen-lockfile
-      - run: pnpm add -D react@^18.3.1 react-dom@^18.3.1 @types/react@^18.3.0 @types/react-dom@^18.3.0
+      - run: pnpm add -Dw react@^18.3.1 react-dom@^18.3.1 @types/react@^18.3.0 @types/react-dom@^18.3.0
       - run: npx vitest run
 
   # Perf is this library's moat: the bench suite runs in CI with
